@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa de arbitraje flash</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f6;--fg:#14233b;--card:#fff;--line:#c5cfdc;--acc:#1f57c3;--ok:#13795b;--no:#b23a48}
+@media(prefers-color-scheme:dark){:root{--bg:#111c2e;--fg:#e6edf7;--card:#1a2940;--line:#34486a;--acc:#6f9dff;--ok:#55cfa5;--no:#ff8b98}}
+body{margin:0 auto;max-width:480px;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+h1{font-size:1.5rem;margin:0 0 12px}
+label{display:block;margin-top:10px;font-size:.9rem}
+input,select,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+button{margin-top:10px;background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+button:disabled{opacity:.4}
+ol{padding:0;list-style:none;margin:16px 0;border-left:3px solid var(--line)}
+li{padding:8px 12px}li b{display:block}
+li.ok{box-shadow:-3px 0 var(--ok)}li.no{box-shadow:-3px 0 var(--no)}
+#net{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<h1>Mesa de arbitraje flash</h1>
+<label>Token a comprar y vender
+<select id="tok"><option value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619">WETH</option><option value="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270">WPOL</option></select></label>
+<label>Moneda del préstamo<select id="base"><option value="0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174">USDC.e</option><option value="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359">USDC nativo</option></select></label>
+<label>Préstamo (USDC)<input id="amt" type="number" inputmode="decimal" value="5000"></label>
+<label>Ganancia neta mínima (USDC)<input id="min" type="number" inputmode="decimal" value="5"></label>
+<button id="dep" disabled>Crear mi contrato</button>
+<label>Dirección de tu contrato FlashArb<input id="ctr" placeholder="0x…"></label>
+<button id="wal">Conectar billetera</button>
+<button id="run">Iniciar agentes</button>
+<div id="net">—</div>
+<ol>
+<li id="a0"><b>Escáner</b><span>Esperando</span></li>
+<li id="a1"><b>Calculador</b><span>Esperando</span></li>
+<li id="a2"><b>Riesgo</b><span>Esperando</span></li>
+<li id="a3"><b>Simulador</b><span>Esperando</span></li>
+<li id="a4"><b>Ejecutor</b><span>Esperando</span></li>
+</ol>
+<button id="go" disabled>Ejecutar arbitraje</button>
+<script type="text/plain" id="sol">
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+// Polygon PoS: Aave V3 + Uniswap V3 + QuickSwap V2. Sin auditar.
+interface IERC20 {
+    function approve(address, uint256) external returns (bool);
+    function transfer(address, uint256) external returns (bool);
+    function balanceOf(address) external view returns (uint256);
+}
+interface IPool {
+    function flashLoanSimple(address, address, uint256, bytes calldata, uint16) external;
+}
+interface IUni {
+    struct Params {
+        address tokenIn; address tokenOut; uint24 fee; address recipient;
+        uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96;
+    }
+    function exactInputSingle(Params calldata) external payable returns (uint256);
+}
+interface IQuick {
+    function swapExactTokensForTokens(uint256, uint256, address[] calldata, address, uint256)
+        external returns (uint256[] memory);
+}
+
+contract FlashArb {
+    address public immutable owner = msg.sender;
+    address constant POOL = 0x794a61358D6845594F94dc1DB02A252b5b4814aD;
+    address constant UNI = 0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45;
+    address constant QUICK = 0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff;
+
+    function start(address asset, address mid, uint256 amount, uint24 fee,
+                   bool uniFirst, uint256 minProfit) external {
+        require(msg.sender == owner, "solo owner");
+        bytes memory data = abi.encode(mid, fee, uniFirst, minProfit);
+        IPool(POOL).flashLoanSimple(address(this), asset, amount, data, 0);
+        // Envia la ganancia al owner
+        uint256 bal = IERC20(asset).balanceOf(address(this));
+        if (bal > 0) require(IERC20(asset).transfer(owner, bal), "transfer");
+    }
+
+    function executeOperation(address asset, uint256 amount, uint256 premium,
+                              address initiator, bytes calldata data) external returns (bool) {
+        require(msg.sender == POOL && initiator == address(this), "no autorizado");
+        (address mid, uint24 fee, bool uniFirst, uint256 minProfit) =
+            abi.decode(data, (address, uint24, bool, uint256));
+        uint256 before = IERC20(asset).balanceOf(address(this)) - amount;
+        uint256 got = _swap(asset, mid, amount, fee, uniFirst);
+        _swap(mid, asset, got, fee, !uniFirst);
+        uint256 debt = amount + premium;
+        // Si no alcanza, se revierte TODO
+        require(IERC20(asset).balanceOf(address(this)) >= before + debt + minProfit, "sin ganancia");
+        IERC20(asset).approve(POOL, debt);
+        return true;
+    }
+
+    function _swap(address a, address b, uint256 amt, uint24 fee, bool uni)
+        private returns (uint256) {
+        if (uni) {
+            IERC20(a).approve(UNI, amt);
+            return IUni(UNI).exactInputSingle(IUni.Params(a, b, fee, address(this), amt, 0, 0));
+        }
+        IERC20(a).approve(QUICK, amt);
+        address[] memory path = new address[](2);
+        path[0] = a; path[1] = b;
+        return IQuick(QUICK).swapExactTokensForTokens(amt, 0, path, address(this), block.timestamp)[1];
+    }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const WPOL="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
+const rpc=new ethers.JsonRpcProvider("https://polygon-bor-rpc.publicnode.com");
+const quoter=new ethers.Contract("0x61fFE014bA17989E743c5F6cB21bF9697530B21e",["function quoteExactInputSingle((address,address,uint256,uint24,uint160)) returns (uint256,uint160,uint32,uint256)"],rpc);
+const sushi=new ethers.Contract("0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",["function getAmountsOut(uint256,address[]) view returns (uint256[])"],rpc);
+const pool=new ethers.Contract("0x794a61358D6845594F94dc1DB02A252b5b4814aD",["function FLASHLOAN_PREMIUM_TOTAL() view returns (uint128)"],rpc);
+const ABI=["function start(address,address,uint256,uint24,bool,uint256)"];
+let signer,plan,running=false;
+try{$("ctr").value=localStorage.getItem("ctr")||""}catch(e){}
+
+const say=(i,t,c="")=>{const li=$("a"+i);li.className=c;li.querySelector("span").textContent=t};
+const uni=async(a,b,x,f)=>(await quoter.quoteExactInputSingle.staticCall([a,b,x,f,0]))[0];
+const sus=async(a,b,x)=>(await sushi.getAmountsOut(x,[a,b]))[1];
+const usd=v=>Number(ethers.formatUnits(v,6)).toFixed(2);
+
+async function cycle(){
+  plan=null;$("go").disabled=true;
+  [2,3,4].forEach(i=>say(i,"Esperando"));
+  const USDC=$("base").value,mid=$("tok").value,amt=ethers.parseUnits($("amt").value,6),min=ethers.parseUnits($("min").value,6);
+  say(0,"Cotizando los dos sentidos…");
+  const tries=[];
+  for(const f of [100,500,3000]){
+    tries.push((async()=>({f,uniFirst:true,out:await sus(mid,USDC,await uni(USDC,mid,amt,f))}))());
+    tries.push((async()=>({f,uniFirst:false,out:await uni(mid,USDC,await sus(USDC,mid,amt),f)}))());
+  }
+  const res=(await Promise.allSettled(tries)).filter(r=>r.status=="fulfilled").map(r=>r.value);
+  if(!res.length)throw Error("No se pudo cotizar. Revisá la conexión.");
+  const best=res.reduce((a,b)=>b.out>a.out?b:a);
+  const route=best.uniFirst?"Uniswap → QuickSwap":"QuickSwap → Uniswap";
+  say(0,route+", pool "+best.f/10000+"%","ok");
+
+  const fee=amt*(await pool.FLASHLOAN_PREMIUM_TOTAL())/10000n;
+  const args=[USDC,mid,amt,best.f,best.uniFirst,min];
+  const ctr=$("ctr").value.trim();
+  const c=signer&&ethers.isAddress(ctr)?new ethers.Contract(ctr,ABI,signer):null;
+  let units=700000n;
+  if(c){try{units=await c.start.estimateGas(...args)}catch(e){}}
+  const gas=units*(await rpc.getFeeData()).gasPrice;
+  const gasUsd=await uni(WPOL,USDC,gas,500);
+  const net=best.out-amt-fee-gasUsd;
+  $("net").textContent=usd(net)+" USDC";
+  $("net").style.color=net>0n?"var(--ok)":"var(--no)";
+  say(1,`Comisión préstamo ${usd(fee)}, gas aprox. ${usd(gasUsd)}`,"ok");
+
+  if(net<min){say(2,"Descartado: no llega a tu mínimo","no");return}
+  say(2,"Supera tu mínimo","ok");
+  if(!c){say(3,"Conectá la billetera y cargá el contrato","no");return}
+  // El contrato exige mínimo + gas; si el precio se mueve, revierte
+  args[5]=min+gasUsd;
+  try{await c.start.staticCall(...args)}catch(e){say(3,"Falló: "+(e.reason||e.shortMessage),"no");return}
+  say(3,"La transacción funciona ahora","ok");
+  plan={c,args,t:Date.now()};
+  say(4,"Listo: tocá Ejecutar","ok");$("go").disabled=false;
+  navigator.vibrate?.(200);
+}
+
+async function loop(){
+  while(running){
+    try{await cycle()}catch(e){say(0,e.shortMessage||e.message,"no")}
+    await new Promise(r=>setTimeout(r,plan?8000:3000));
+  }
+}
+$("run").onclick=()=>{running=!running;$("run").textContent=running?"Detener agentes":"Iniciar agentes";if(running)loop()};
+$("ctr").onchange=()=>{try{localStorage.setItem("ctr",$("ctr").value.trim())}catch(e){}};
+$("wal").onclick=async()=>{
+  if(!window.ethereum){$("wal").textContent="Abrí esta página dentro de MetaMask";return}
+  try{
+    const p=new ethers.BrowserProvider(window.ethereum);
+    await p.send("eth_requestAccounts",[]);
+    await p.send("wallet_switchEthereumChain",[{chainId:"0x89"}]);
+    signer=await new ethers.BrowserProvider(window.ethereum).getSigner();
+    $("wal").textContent="Conectada "+signer.address.slice(0,8)+"…";$("dep").disabled=false;
+  }catch(e){$("wal").textContent="No se conectó. Agregá Polygon y reintentá"}
+};
+$("go").onclick=async()=>{
+  if(!plan||Date.now()-plan.t>15000)return say(4,"Cotización vencida, esperá la próxima","no");
+  const {c,args}=plan;$("go").disabled=true;running=false;$("run").textContent="Iniciar agentes";
+  try{
+    say(4,"Confirmá en tu billetera…");
+    await c.start.staticCall(...args);
+    const tx=await c.start(...args);say(4,"Enviada "+tx.hash.slice(0,12)+"…");
+    await tx.wait();say(4,"Arbitraje completado","ok");
+  }catch(e){say(4,"No se ejecutó: "+(e.reason||e.shortMessage||e.message),"no")}
+};
+const worker=`importScripts("https://cdn.jsdelivr.net/npm/solc@0.8.24/soljson.js");
+onmessage=e=>postMessage(Module.cwrap("solidity_compile","string",["string","number","number"])(e.data,0,0))`;
+const compile=()=>new Promise((ok,no)=>{
+  const w=new Worker(URL.createObjectURL(new Blob([worker],{type:"text/javascript"})));
+  w.onerror=()=>no(Error("No se pudo cargar el compilador"));
+  w.onmessage=e=>{w.terminate();const o=JSON.parse(e.data),c=o.contracts?.["F.sol"]?.FlashArb;
+    c?ok(c):no(Error(o.errors?.[0]?.message||"Error al compilar"))};
+  w.postMessage(JSON.stringify({language:"Solidity",sources:{"F.sol":{content:$("sol").textContent}},
+    settings:{viaIR:true,evmVersion:"paris",optimizer:{enabled:true,runs:200},outputSelection:{"*":{"*":["abi","evm.bytecode.object"]}}}}));
+});
+$("dep").onclick=async()=>{
+  if($("ctr").value&&!$("dep").dataset.again){$("dep").dataset.again=1;$("dep").textContent="Ya hay uno. Tocá de nuevo para crear otro";return}
+  $("dep").disabled=true;
+  try{
+    $("dep").textContent="Preparando (puede tardar un minuto)…";
+    const c=await compile();
+    $("dep").textContent="Confirmá en tu billetera…";
+    const d=await new ethers.ContractFactory(c.abi,c.evm.bytecode.object,signer).deploy();
+    $("dep").textContent="Publicando en Polygon…";
+    await d.waitForDeployment();
+    $("ctr").value=await d.getAddress();$("ctr").onchange();
+    $("dep").textContent="Contrato creado";
+  }catch(e){$("dep").textContent="Falló: "+(e.shortMessage||e.message);$("dep").disabled=false}
+};
+</script>
+</body>
+</html>
