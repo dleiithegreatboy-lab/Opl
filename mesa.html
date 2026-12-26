@@ -21,6 +21,7 @@ body{background:#090b10;color:#eef2f8;--card:#141923;--line:#29303d;--acc:#3ee6a
 #mk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
 #mk div{background:var(--card);border-radius:8px;padding:6px;font-size:.8rem;border:1px solid var(--line)}
 #ag div:nth-child(1){border-color:#3ee6a0}#ag div:nth-child(1) b{color:#3ee6a0}#ag div:nth-child(1) i{background:#3ee6a0}#ag div:nth-child(2){border-color:#4ade80}#ag div:nth-child(2) b{color:#4ade80}#ag div:nth-child(2) i{background:#4ade80}#ag div:nth-child(3){border-color:#c6e84a}#ag div:nth-child(3) b{color:#c6e84a}#ag div:nth-child(3) i{background:#c6e84a}#ag div:nth-child(4){border-color:#ffb02e}#ag div:nth-child(4) b{color:#ffb02e}#ag div:nth-child(4) i{background:#ffb02e}#ag div:nth-child(5){border-color:#ff6fae}#ag div:nth-child(5) b{color:#ff6fae}#ag div:nth-child(5) i{background:#ff6fae}#ag div:nth-child(6){border-color:#4fb8ff}#ag div:nth-child(6) b{color:#4fb8ff}#ag div:nth-child(6) i{background:#4fb8ff}#ag div:nth-child(7){border-color:#a98bff}#ag div:nth-child(7) b{color:#a98bff}#ag div:nth-child(7) i{background:#a98bff}#ag div:nth-child(8){border-color:#ff6b6b}#ag div:nth-child(8) b{color:#ff6b6b}#ag div:nth-child(8) i{background:#ff6b6b}
+#bq{box-sizing:border-box;width:100%}h2{font-size:1.1rem}
 h1{font-size:1rem;color:#8b94a5}#saldo{font-size:3.2rem;line-height:1.1}
 #run{background:#3ee6a0;color:#090b10;border:0}
 #pnl{display:inline-block;margin:10px 0;padding:4px 12px;border-radius:20px;background:#141923}
@@ -48,6 +49,10 @@ h1{font-size:1rem;color:#8b94a5}#saldo{font-size:3.2rem;line-height:1.1}
 <label>Cortar pérdida (%)<input id="sl" type="number" inputmode="decimal" value="0.7"></label>
 <button id="reset">Reiniciar simulación</button>
 <div id="log"></div>
+<h2>Mercado Binance (solo observa)</h2>
+<input id="bq" placeholder="Buscar moneda, ej. SOL">
+<p id="bs">Cargando…</p>
+<div id="bl"></div>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -146,6 +151,25 @@ $("reset").onclick=()=>{if(busy)return $("stat").textContent="Detené el bot y e
 $("tok").onchange=()=>{prices={}};
 draw();
 show();
+// Conserva lo observado si recargas antes de 5 minutos
+try{const m=JSON.parse(localStorage.getItem("hist2"));if(m&&Date.now()-m.t<300000)prices=m.p}catch(e){}
+setInterval(()=>{if(on)try{localStorage.setItem("hist2",JSON.stringify({t:Date.now(),p:prices}))}catch(e){}},5000);
+let pares=[];
+function lista(){
+  const t=($("bq").value||"").trim().toUpperCase();
+  const fila=x=>{const c=Number(x.priceChangePercent);return `<p><b>${x.symbol.slice(0,-4)}</b> ${Number(x.lastPrice)} <b style="color:${c>0?"#3ee6a0":"#ff6b86"}">${c>0?"▲":"▼"} ${c.toFixed(2)}% 24h</b></p>`};
+  $("bl").innerHTML=t?pares.filter(x=>x.symbol.slice(0,-4).includes(t)).slice(0,15).map(fila).join(""):"<p>Más suben</p>"+pares.slice(0,8).map(fila).join("")+"<p>Más bajan</p>"+pares.slice(-8).reverse().map(fila).join("");
+}
+async function binance(){
+  try{
+    const r=await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
+    if(!r.ok)throw Error();
+    // Solo pares con USDT, activos y con volumen
+    pares=(await r.json()).filter(x=>/^[A-Z0-9]+USDT$/.test(x.symbol)&&Number(x.quoteVolume)>100000&&Date.now()-x.closeTime<600000).sort((a,b)=>b.priceChangePercent-a.priceChangePercent);
+    $("bs").textContent=`${pares.length} monedas, ${new Date().toLocaleTimeString("es-AR")}`;lista();
+  }catch(e){$("bs").textContent="Binance no respondió; lo que ves puede estar viejo"}
+}
+$("bq").oninput=lista;binance();setInterval(binance,30000);
 </script>
 </body>
 </html>
