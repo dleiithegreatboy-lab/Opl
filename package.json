@@ -1,7 +1,11 @@
 {
-  "name": "opulence-quote-proxy",
-  "version": "6.9.0",
+  "name": "opulence-v7-quote-engine",
+  "version": "7.0.0",
   "private": true,
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.js" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
 }
