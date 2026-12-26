@@ -36,7 +36,13 @@ async function handle(req,res){
   const entrada = JSON.parse(raw || '{}');
 
 const nombreCadena = entrada.cadena ?? entrada.chain;
-const cadena = CHAINS[nombreCadena];;;if(!chain)throw new Error('Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.');
+const chain = CHAINS[nombreCadena];
+
+if (!chain) {
+  throw new Error(
+    'Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.'
+  );
+}
 const amount = Number(
   entrada.cantidadUsdc ?? entrada.amountUsdc
 );
