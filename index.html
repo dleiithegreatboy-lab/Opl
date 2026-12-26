@@ -3,25 +3,29 @@
 :root{--bg:#07111d;--p:#101e2e;--line:#29445e;--txt:#edf5ff;--muted:#9db2c8;--cyan:#4ce5f4;--green:#39d6a0;--red:#ff718b;--gold:#e8c879}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173650,#07101b 60%);color:var(--txt);font:14px system-ui,Arial}.app{max-width:1400px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:23px;font-weight:900}h1{font-size:18px;letter-spacing:1.4px;margin:0}.muted,small{color:var(--muted)}.tiny{font-size:11px}.panel{background:#101d2cee;border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:13px}.panel h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:0 0 12px;color:#cfe0f2}.row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.field{display:grid;gap:5px;flex:1;min-width:145px}.field label{font-size:11px;color:var(--muted)}input,select,.btn{background:#091522;color:var(--txt);border:1px solid #36516c;border-radius:8px;padding:10px 12px;width:100%}.btn{cursor:pointer;font-weight:700;width:auto}.primary{background:linear-gradient(110deg,#087f98,#4ce5f4);color:#041018;border:0}.btn:disabled{opacity:.5}.pill{padding:7px 10px;border:1px solid var(--line);border-radius:20px;font-size:11px;color:var(--muted)}.pill b{color:var(--green)}.status{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.notice{line-height:1.5;background:#0b1725;border:1px solid #314b64;padding:11px;border-radius:9px;color:#b8cadd;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#0b1725;border:1px solid #263b50;padding:11px;border-radius:9px}.metric strong{display:block;font-size:18px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #263b50;font-size:12px;white-space:nowrap}th{font-size:10px;color:var(--muted);letter-spacing:.7px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--gold)}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.log{max-height:200px;overflow:auto;font:11px ui-monospace,monospace;color:#a9c0d5;line-height:1.6}.footer{font-size:11px;color:var(--muted);margin:15px 2px}@media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
 </style>
 <style>
-/* OPULENCE 3D multi-agent visual layer */
-.agent-wrap{margin-top:14px}.agent-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.agent-grid{display:grid;grid-template-columns:repeat(5,minmax(145px,1fr));gap:10px}
-.agent-card{position:relative;min-height:190px;overflow:hidden;border:1px solid #245b5a;border-radius:13px;background:linear-gradient(145deg,#102b35,#091522 70%);padding:12px;cursor:pointer;transition:.2s;box-shadow:inset 0 0 22px #00e5a30b}
-.agent-card:hover,.agent-card.active{transform:translateY(-3px);border-color:#48efbd;box-shadow:0 0 18px #00e5a326,inset 0 0 22px #00e5a30e}
-.bot-stage{height:88px;display:grid;place-items:center;perspective:500px;position:relative}
-.bot3d{width:63px;height:62px;position:relative;transform-style:preserve-3d;animation:botFloat 3s ease-in-out infinite}
-.bot3d .core{position:absolute;inset:7px 5px 5px;border-radius:22px 22px 18px 18px;background:linear-gradient(145deg,var(--bot,#38e6b4),#087c77 58%,#042c3c);border:1px solid #8dffe2;box-shadow:inset -8px -8px 12px #001d2c99,inset 5px 5px 10px #ffffff55,0 0 18px color-mix(in srgb,var(--bot,#38e6b4) 45%,transparent);transform:rotateY(-18deg) rotateX(8deg)}
-.bot3d .eye{position:absolute;top:25px;width:7px;height:12px;border-radius:8px;background:#eafff8;box-shadow:0 0 7px #fff}.bot3d .eye.l{left:20px}.bot3d .eye.r{right:19px}
-.bot3d .antenna{position:absolute;top:0;left:29px;width:4px;height:12px;background:#73ffe0;border-radius:5px;transform:rotate(12deg)}.bot3d .antenna:after{content:"";position:absolute;top:-5px;left:-3px;width:10px;height:10px;border-radius:50%;background:var(--bot,#38e6b4);box-shadow:0 0 12px var(--bot,#38e6b4)}
-.bot3d .shadow{position:absolute;bottom:-7px;left:7px;width:50px;height:12px;border-radius:50%;background:#00e6b533;filter:blur(5px);transform:rotateX(65deg)}
-@keyframes botFloat{0%,100%{transform:translateY(1px) rotateY(-7deg)}50%{transform:translateY(-8px) rotateY(9deg)}}
-.agent-card:nth-child(even) .bot3d{animation-delay:-1.2s}.agent-card:nth-child(3n) .bot3d{animation-delay:-2s}
-.agent-name{font-weight:800;letter-spacing:.6px;font-size:12px}.agent-role{font-size:10px;color:#9eb7c9;margin-top:3px}.agent-state{display:flex;align-items:center;gap:6px;font-size:10px;margin-top:9px;color:#70e8c1}.dot{width:7px;height:7px;border-radius:50%;background:#43e6ae;box-shadow:0 0 8px #43e6ae}.dot.wait{background:#e7c66d;box-shadow:0 0 8px #e7c66d}.dot.idle{background:#7890a7;box-shadow:none}
-.agent-detail{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-top:12px}.detailbox{background:#081622;border:1px solid #25465b;border-radius:11px;padding:13px;min-height:118px}.detailbox h3{font-size:11px;color:#bde9e3;margin:0 0 8px;letter-spacing:.8px}.detailbox p{font-size:12px;line-height:1.5;color:#b3c8d9;margin:0}.flowline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.flowstep{padding:8px 10px;border:1px solid #245b55;border-radius:9px;background:#0b292b;color:#bdf8e5;font-size:10px;font-weight:800}.flowarrow{color:#45e7b5}.risk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.risk-item{padding:11px;border:1px solid #29475c;border-radius:10px;background:#0a1724}.risk-item b{display:block;font-size:11px;margin-bottom:5px}.risk-item span{font-size:10px;color:#a9bfd0;line-height:1.4}.risk-mark{font-size:17px;color:#53e7ba;margin-bottom:6px}.sim-banner{border:1px solid #806c36;background:#241f12;color:#f0d88d;border-radius:9px;padding:9px 11px;font-size:11px;line-height:1.5}
-@media(max-width:900px){.agent-grid{grid-template-columns:repeat(2,minmax(135px,1fr))}.risk-grid{grid-template-columns:repeat(2,1fr)}.agent-detail{grid-template-columns:1fr}}
+.wallet-pill{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.profit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.profit-metric{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px}
+.profit-metric small{color:#9db2c8}.profit-metric strong{display:block;font-size:18px;margin-top:6px}
+.agent-grid{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:10px}
+.agent-card{background:linear-gradient(145deg,#102c37,#091522 72%);border:1px solid #245b5a;border-radius:13px;padding:10px;min-height:170px;position:relative;overflow:hidden;cursor:pointer;transition:.2s}
+.agent-card:hover,.agent-card.active{transform:translateY(-4px);border-color:#4ce5bc;box-shadow:0 0 20px #00e5a333}
+.bot-stage{height:86px;display:grid;place-items:center;perspective:500px}
+.bot3d{width:64px;height:64px;position:relative;transform-style:preserve-3d;animation:floatBot 2.1s ease-in-out infinite}
+.bot-core{position:absolute;inset:8px 5px 5px;border-radius:22px;background:linear-gradient(145deg,var(--c),#087c77 60%,#042c3c);border:1px solid #b0ffeb;box-shadow:inset -8px -8px 12px #001d2c99,inset 5px 5px 10px #fff7,0 0 22px color-mix(in srgb,var(--c) 60%,transparent);transform:rotateY(-20deg) rotateX(10deg)}
+.bot-eye{position:absolute;top:27px;width:7px;height:12px;border-radius:8px;background:#effffb;box-shadow:0 0 8px white}.bot-eye.l{left:21px}.bot-eye.r{right:20px}
+.bot-ant{position:absolute;top:0;left:30px;width:4px;height:13px;background:#9dffe9}.bot-ant:after{content:"";position:absolute;top:-5px;left:-3px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
+.bot-shadow{position:absolute;bottom:-6px;left:7px;width:50px;height:10px;border-radius:50%;background:#00e6b544;filter:blur(5px)}
+@keyframes floatBot{0%,100%{transform:translateY(0) rotateY(-9deg)}50%{transform:translateY(-10px) rotateY(12deg)}}
+.agent-card:nth-child(2n) .bot3d{animation-delay:-.7s}.agent-card:nth-child(3n) .bot3d{animation-delay:-1.3s}
+.agent-card .nm{font-size:11px;font-weight:900;letter-spacing:.6px}.agent-card .desc{font-size:10px;color:#9db2c8;margin-top:3px}.agent-state{font-size:10px;color:#64e8bd;margin-top:8px}
+.agent-state i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#55e6b3;box-shadow:0 0 8px #55e6b3;margin-right:5px}
+.agent-detail{margin-top:10px;background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px;font-size:12px;color:#b9cad9;min-height:50px}
+.sim-status{font-size:12px;line-height:1.55;color:#b7cadd}
+@media(max-width:850px){.agent-grid{grid-template-columns:repeat(2,minmax(130px,1fr))}.profit-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head><body><main class="app">
-<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.5 · TOKEN-ADDRESS POOL SCANNER · SOLO LECTURA</div></div></div><span class="pill">EJECUCIÓN <b>BLOQUEADA</b></span></header>
+<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.5 · TOKEN-ADDRESS POOL SCANNER · SOLO LECTURA</div></div></div><div class="row" style="align-items:center"><button class="btn" id="walletBtn" type="button">Conectar MetaMask</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header>
 <div class="status"><span class="pill">Prioridad: <b>Polygon</b></span><span class="pill">Alternativas: <b>Base · Arbitrum · Optimism · BNB</b></span><span class="pill" id="api">DATOS: esperando</span></div>
 <section class="panel"><h2>Scanner por contrato</h2><div class="row">
 <div class="field"><label>Activo base</label><select id="asset"><option value="USDC">USDC</option><option value="WETH">WETH</option><option value="WMATIC">WMATIC / WPOL</option><option value="WBNB">WBNB</option></select></div>
@@ -34,25 +38,30 @@
 <div class="grid"><section class="panel"><h2>Gas · lectura RPC</h2><div class="tablewrap"><table><thead><tr><th>Red</th><th>Gas (Gwei)</th><th>Token</th><th>Estado</th></tr></thead><tbody id="gas"><tr><td colspan="4">Se consulta al iniciar.</td></tr></tbody></table></div><p class="tiny muted">Gwei no equivale al costo total de una transacción. Falta estimar gas por ruta y precio USD del token de gas.</p></section><section class="panel"><h2>Registro</h2><div class="log" id="log">[OPULENCE] V6.5 listo. Sin firma ni ejecución.</div></section></div>
 <section class="panel"><h2>Agentes</h2><div class="cards"><div class="metric">DISCOVERY<strong class="good">Por contrato</strong></div><div class="metric">DEX SCANNER<strong class="good">Pools</strong></div><div class="metric">LIQUIDITY<strong class="good">Filtro activo</strong></div><div class="metric">RISK<strong class="warn">Validación pendiente</strong></div></div></section>
 
-<section class="panel agent-wrap" id="agent-command">
- <div class="agent-head"><div><h2>OPULENCE AUTONOMOUS AGENT TEAMS · 3D COMMAND</h2><div class="tiny muted">Seleccioná cada bot para inspeccionar su función y estado.</div></div><span class="pill">VISUALIZACIÓN <b>SIMULADA · PAPER</b></span></div>
- <div class="sim-banner" style="margin:12px 0">MODO DEMOSTRACIÓN: los robots y sus movimientos representan el flujo de trabajo. Los estados de esta pantalla son simulados; no implican que haya análisis on-chain, órdenes ni operaciones reales ejecutándose.</div>
- <h2 style="margin-top:14px">DEV TEAM · INVESTIGACIÓN Y PREPARACIÓN</h2>
- <div class="agent-grid" id="devAgents"></div>
- <h2 style="margin-top:18px">TRADE TEAM · ANÁLISIS Y CONTROL</h2>
- <div class="agent-grid" id="tradeAgents"></div>
- <div class="agent-detail"><div class="detailbox"><h3 id="agentDetailTitle">AGENTE SELECCIONADO</h3><p id="agentDetailText">Seleccioná un agente para ver sus responsabilidades, entradas necesarias y límites.</p></div><div class="detailbox"><h3>FLUJO DE TRABAJO</h3><div class="flowline"><span class="flowstep">DISCOVER</span><span class="flowarrow">→</span><span class="flowstep">ANALYZE</span><span class="flowarrow">→</span><span class="flowstep">RISK CHECK</span><span class="flowarrow">→</span><span class="flowstep">PAPER TRADE</span><span class="flowarrow">→</span><span class="flowstep">REVIEW</span></div><p style="margin-top:10px">Una señal no avanza si faltan datos, liquidez, controles de contrato o validación de riesgo.</p></div></div>
+<section class="panel">
+ <h2>PROFIT SIMULATOR · PAPER</h2>
+ <div class="notice">Simulación preliminar basada en los spreads detectados por DEX Screener. No es una cotización de router ni garantiza ejecución. Los costos son supuestos configurables; no se firma ni se envía ninguna transacción.</div>
+ <div class="row" style="margin-top:12px">
+  <div class="field"><label>Capital simulado (USD)</label><select id="simAmount"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select></div>
+  <div class="field"><label>Coste DEX estimado por lado (%)</label><input id="dexFee" type="number" min="0" max="2" step="0.01" value="0.30"></div>
+  <div class="field"><label>Slippage estimado total (%)</label><input id="slippage" type="number" min="0" max="5" step="0.01" value="0.20"></div>
+  <div class="field"><label>Premium flash loan estimado (%)</label><input id="premium" type="number" min="0" max="2" step="0.01" value="0.05"></div>
+  <button class="btn primary" id="simulateBtn" type="button">Simular mejor oportunidad</button>
+ </div>
+ <div class="profit-grid" style="margin-top:12px">
+  <div class="profit-metric"><small>Spread bruto</small><strong id="sGross">—</strong></div>
+  <div class="profit-metric"><small>Costos estimados</small><strong id="sCosts">—</strong></div>
+  <div class="profit-metric"><small>Resultado neto estimado</small><strong id="sNet">—</strong></div>
+  <div class="profit-metric"><small>Veredicto</small><strong id="sVerdict">Pendiente</strong></div>
+ </div>
+ <div class="sim-status" id="simExplain" style="margin-top:10px">Primero ejecutá una búsqueda de pools comparables. Después podrás simular la mejor diferencia encontrada.</div>
 </section>
 <section class="panel">
- <h2>RISK BOT · CONTROLES PREVIOS A CUALQUIER OPERACIÓN</h2>
- <div class="risk-grid">
-  <div class="risk-item"><div class="risk-mark">◉</div><b>HOLDERS</b><span>Concentración, wallets vinculadas, clusters y distribución de supply.</span></div>
-  <div class="risk-item"><div class="risk-mark">◈</div><b>LIQUIDITY</b><span>Profundidad, liquidez bloqueada, cambios bruscos y posibilidad de retirar.</span></div>
-  <div class="risk-item"><div class="risk-mark">⌘</div><b>CONTRACT</b><span>Mint, freeze, owner privileges, impuestos y código sospechoso.</span></div>
-  <div class="risk-item"><div class="risk-mark">⌁</div><b>VOLATILITY</b><span>Volumen, spread, slippage, variación y riesgo de manipulación.</span></div>
-  <div class="risk-item"><div class="risk-mark">◷</div><b>TOKEN LIFESPAN</b><span>Antigüedad, actividad sostenida y pérdida de momentum.</span></div>
- </div>
- <div class="sim-banner" style="margin-top:12px">Los controles anteriores describen verificaciones pendientes de conectar a fuentes concretas. No se muestran puntuaciones de seguridad inventadas ni se declara un token seguro sin evidencia.</div>
+ <div class="agent-head" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>OPULENCE 3D AGENT COMMAND</h2><span class="pill">AGENTES VISUALES · PAPER</span></div>
+ <div class="notice" style="margin-bottom:12px">Los bots animados muestran roles y estados de demostración. No son procesos autónomos ni representan análisis on-chain completado. Las conexiones reales de datos se incorporarán por etapas.</div>
+ <h2>DEV TEAM</h2><div class="agent-grid" id="devAgents"></div>
+ <h2 style="margin-top:18px">TRADE TEAM</h2><div class="agent-grid" id="tradeAgents"></div>
+ <div class="agent-detail" id="agentDetail">Seleccioná un robot para ver su función y los datos que necesita.</div>
 </section>
 <div class="footer">OPULENCE V6.5 · Solo datos públicos. No conecta ni firma wallets. No ejecuta swaps ni flash loans.</div></main>
 <script>
@@ -97,29 +106,58 @@ $('scan').addEventListener('click',scan);
 </script>
 <script>
 (()=>{
+ const $=id=>document.getElementById(id);
+ // MetaMask connection only: request account and chain; never requests signatures or transaction approval.
+ const btn=$('walletBtn'),state=$('walletState');
+ async function connectWallet(){
+  if(!window.ethereum){state.textContent='WALLET: MetaMask no detectada';return}
+  try{
+   btn.disabled=true;btn.textContent='Conectando…';
+   const accounts=await window.ethereum.request({method:'eth_requestAccounts'});
+   const chain=await window.ethereum.request({method:'eth_chainId'});
+   if(accounts&&accounts[0]){state.textContent='WALLET: '+accounts[0].slice(0,6)+'…'+accounts[0].slice(-4)+' · '+chain;btn.textContent='MetaMask conectada'}
+   else{state.textContent='WALLET: sin cuenta';btn.textContent='Conectar MetaMask'}
+  }catch(e){state.textContent='WALLET: conexión cancelada';btn.textContent='Conectar MetaMask'}
+  finally{btn.disabled=false}
+ }
+ if(btn)btn.addEventListener('click',connectWallet);
+ if(window.ethereum){window.ethereum.on?.('accountsChanged',a=>{state.textContent=a?.[0]?'WALLET: '+a[0].slice(0,6)+'…'+a[0].slice(-4):'WALLET: desconectada'});window.ethereum.on?.('chainChanged',c=>{state.textContent='WALLET: red '+c+' · reconectar si hace falta'})}
+ // Agent teams
  const dev=[
-  ['SCOUT','Descubre tokens y nuevos mercados.','Busca nuevos pares, actividad inicial y candidatos. Requiere feeds indexados; no crea ni lanza tokens.','#ff9a42'],
-  ['RISK · DEV','Valida reglas y salvaguardas.','Comprueba controles del contrato, límites y requisitos de aprobación antes de permitir avanzar.','#f2c94c'],
-  ['CREATOR','Prepara ficha y plan del token.','Organiza metadata, ticker, documentación y checklist de lanzamiento. No despliega contratos.','#b58aff'],
-  ['TREASURER','Controla presupuesto y tesorería.','Registra capital simulado, fees, reservas y P&L de PAPER. No mueve fondos.','#ff9a42'],
-  ['TRADER · DEV','Monitorea actividad de lanzamiento.','Observa curva, liquidez y actividad; solo genera simulaciones en esta versión.','#f2c94c']
+ ['SCOUT','Descubre tokens y mercados','#ff9a42','Busca pares, actividad inicial y candidatos.'],
+ ['RISK · DEV','Valida reglas y salvaguardas','#f2c94c','Comprueba controles del contrato y requisitos de aprobación.'],
+ ['CREATOR','Prepara ficha y plan','#b58aff','Organiza metadata, ticker y checklist; no despliega contratos.'],
+ ['TREASURER','Controla presupuesto PAPER','#ff9a42','Registra fees, reservas y P&L simulado; no mueve fondos.'],
+ ['TRADER · DEV','Monitorea lanzamientos','#f2c94c','Observa actividad y liquidez; solo genera simulaciones.']
  ];
  const trade=[
-  ['ANALYST','Interpreta mercado y señales.','Analiza tendencia, momentum, liquidez y rangos. Requiere velas y cotizaciones verificables.','#299dff'],
-  ['RESEARCH','Investiga token y contexto.','Reúne datos del proyecto, equipo, narrativa, actividad y fuentes públicas.','#b58aff'],
-  ['RISK BOT','Evalúa riesgo integral.','Revisa holders, liquidez, controles de contrato, concentración y volatilidad. Sin datos suficientes: abstenerse.','#ff65b4'],
-  ['TRADER','Gestiona entradas y salidas PAPER.','Simula órdenes, tamaño, slippage y salidas; no firma ni envía transacciones.','#d9a56c'],
-  ['POST-MORTEM','Audita resultados y aprendizaje.','Compara plan con ejecución simulada, fees, slippage y errores para mejorar reglas.','#a9b7c6']
+ ['ANALYST','Interpreta mercado','#299dff','Analiza tendencia, momentum, liquidez y rangos.'],
+ ['RESEARCH','Investiga tokens','#b58aff','Reúne datos del proyecto, actividad y fuentes públicas.'],
+ ['RISK BOT','Evalúa riesgo integral','#ff65b4','Revisa holders, liquidez, contrato y volatilidad; si faltan datos, se abstiene.'],
+ ['TRADER','Gestiona operaciones PAPER','#d9a56c','Simula entradas, salidas, tamaño y slippage; no firma transacciones.'],
+ ['POST-MORTEM','Audita resultados','#a9b7c6','Compara plan y simulación, fees y errores.']
  ];
- const descriptions={};
- function card(a,i,team){const id=team+'-'+i;descriptions[id]=a;return `<article class="agent-card" data-agent="${id}" tabindex="0" role="button" aria-label="Ver agente ${a[0]}"><div class="bot-stage"><div class="bot3d" style="--bot:${a[3]}"><i class="antenna"></i><i class="core"></i><i class="eye l"></i><i class="eye r"></i><i class="shadow"></i></div></div><div class="agent-name">${a[0]}</div><div class="agent-role">${a[1]}</div><div class="agent-state"><i class="dot wait"></i><span class="state-text">Esperando tarea PAPER</span></div></article>`}
- document.getElementById('devAgents').innerHTML=dev.map((a,i)=>card(a,i,'dev')).join('');
- document.getElementById('tradeAgents').innerHTML=trade.map((a,i)=>card(a,i,'trade')).join('');
- function select(el){document.querySelectorAll('.agent-card').forEach(x=>x.classList.remove('active'));el.classList.add('active');const a=descriptions[el.dataset.agent];document.getElementById('agentDetailTitle').textContent=a[0]+' · '+a[1];document.getElementById('agentDetailText').textContent=a[2]}
- document.querySelectorAll('.agent-card').forEach(el=>{el.addEventListener('click',()=>select(el));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(el)}})});
- const tasks=['Revisando entradas de datos','Esperando fuente de mercado','Validando disponibilidad de datos','En cola de análisis PAPER','Sin permiso de ejecución'];
- let n=0;setInterval(()=>{const cards=[...document.querySelectorAll('.agent-card')];if(!cards.length)return;const c=cards[n%cards.length];const t=c.querySelector('.state-text');const d=c.querySelector('.dot');t.textContent=tasks[n%tasks.length];d.className='dot '+(n%3===0?'wait':n%3===1?'idle':'wait');n++},2300);
- const first=document.querySelector('.agent-card');if(first)select(first);
+ const detail={};
+ function card(a,i,team){let id=team+i;detail[id]=a;return `<article class="agent-card" data-id="${id}" tabindex="0"><div class="bot-stage"><div class="bot3d" style="--c:${a[2]}"><i class="bot-ant"></i><i class="bot-core"></i><i class="bot-eye l"></i><i class="bot-eye r"></i><i class="bot-shadow"></i></div></div><div class="nm">${a[0]}</div><div class="desc">${a[1]}</div><div class="agent-state"><i></i><span>En espera · PAPER</span></div></article>`}
+ $('devAgents').innerHTML=dev.map((a,i)=>card(a,i,'d')).join('');
+ $('tradeAgents').innerHTML=trade.map((a,i)=>card(a,i,'t')).join('');
+ document.querySelectorAll('.agent-card').forEach(el=>{const pick=()=>{document.querySelectorAll('.agent-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');const a=detail[el.dataset.id];$('agentDetail').innerHTML='<b>'+a[0]+'</b> — '+a[3]};el.addEventListener('click',pick);el.addEventListener('keydown',e=>{if(e.key==='Enter')pick()})});
+ const states=['Analizando datos disponibles','Esperando fuente externa','Validando información','En cola de simulación PAPER','Sin permiso de ejecución'];let k=0;
+ setInterval(()=>{const cards=[...document.querySelectorAll('.agent-card')];if(!cards.length)return;const c=cards[k%cards.length];c.querySelector('.agent-state span').textContent=states[k%states.length];k++},2200);
+ // Read the last scanner results from the rendered opportunity table. Only use visible preliminary spread.
+ function simulate(){
+  const rows=[...document.querySelectorAll('#rows tr')].filter(r=>r.cells.length>=8);
+  if(!rows.length){$('simExplain').textContent='No hay oportunidades visibles. Ejecutá primero una búsqueda de pools.';return}
+  const row=rows[0],txt=row.cells[5].textContent.replace('%','').replace(',','.');const spread=Number(txt);
+  if(!Number.isFinite(spread)){ $('simExplain').textContent='No se pudo leer la diferencia del scanner.';return}
+  const amount=Number($('simAmount').value),fee=Number($('dexFee').value)*2,slip=Number($('slippage').value),premium=Number($('premium').value);
+  const gross=amount*spread/100,costPct=fee+slip+premium,other=amount*costPct/100;
+  const net=gross-other;
+  $('sGross').textContent='$'+gross.toFixed(4);$('sCosts').textContent='$'+other.toFixed(4);$('sNet').textContent=(net>=0?'+$':'-$')+Math.abs(net).toFixed(4);
+  $('sNet').style.color=net>0?'#39d6a0':'#ff718b';$('sVerdict').textContent=net>0?'PAPER: revisar':'RECHAZAR';$('sVerdict').style.color=net>0?'#e8c879':'#ff718b';
+  $('simExplain').textContent='Oportunidad mostrada: '+row.cells[0].textContent+'. Spread leído: '+spread.toFixed(3)+'%. Cálculo ilustrativo con supuestos editables; no es quote de router. No incluye gas USD exacto, impacto real, MEV, fallo de transacción ni validación del premium real del proveedor. Resultado: '+(net>0?'positivo antes de costos omitidos':'negativo con los supuestos ingresados')+'.';
+ }
+ $('simulateBtn').addEventListener('click',simulate);
 })();
 </script>
 </body></html>
