@@ -29,9 +29,12 @@ li.ok{box-shadow:-3px 0 var(--ok)}li.no{box-shadow:-3px 0 var(--no)}
 <button id="dep" disabled>Crear mi contrato</button>
 <label>Dirección de tu contrato FlashArb<input id="ctr" placeholder="0x…"></label>
 <button id="wal">Conectar billetera</button>
+<label>Firma automática: clave privada de una cuenta NUEVA con pocos POL (no se guarda)<input id="key" type="password" autocomplete="off"></label>
+<button id="auto">Activar firma automática</button>
 <button id="run">Iniciar agentes</button>
 <div id="net">—</div>
 <div id="top"></div>
+<p id="log"></p>
 <ol>
 <li id="a0"><b>Escáner</b><span>Esperando</span></li>
 <li id="a1"><b>Calculador</b><span>Esperando</span></li>
@@ -118,7 +121,13 @@ const quoter=new ethers.Contract("0x61fFE014bA17989E743c5F6cB21bF9697530B21e",["
 const sushi=new ethers.Contract("0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",["function getAmountsOut(uint256,address[]) view returns (uint256[])"],rpc);
 const pool=new ethers.Contract("0x794a61358D6845594F94dc1DB02A252b5b4814aD",["function FLASHLOAN_PREMIUM_TOTAL() view returns (uint128)"],rpc);
 const ABI=["function start(address,address,uint256,uint24,bool,uint256)"];
-let signer,plan,running=false;
+let signer,plan,running=false,auto=false,fails=0,sent=0,hist=[];
+try{hist=JSON.parse(localStorage.getItem("hist"))||[]}catch(e){}
+function record(v){
+  if(v!==undefined){hist.push(v);hist=hist.slice(-2000);try{localStorage.setItem("hist",JSON.stringify(hist))}catch(e){}}
+  if(hist.length)$("log").textContent=`Registro: ${hist.length} vueltas, ${hist.filter(x=>x>0).length} en verde, mejor resultado neto ${Math.max(...hist).toFixed(2)} USDC`;
+}
+function stop(){running=false;$("run").textContent="Iniciar agentes"}
 try{$("ctr").value=localStorage.getItem("ctr")||""}catch(e){}
 
 const TOKENS={"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619":"WETH","0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270":"WPOL","0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6":"WBTC","0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39":"LINK","0xD6DF932A45C0f255f85145f286eA0b292B21C90B":"AAVE"};
@@ -161,7 +170,7 @@ async function cycle(){
   const gas=units*(await rpc.getFeeData()).gasPrice;
   const gasUsd=await uni(WPOL,USDC,gas,500);
   const net=best.out-amt-fee-gasUsd;
-  $("net").textContent=usd(net)+" USDC";
+  $("net").textContent=usd(net)+" USDC";record(Number(usd(net)));
   $("net").style.color=net>0n?"var(--ok)":"var(--no)";
   say(1,`Comisión préstamo ${usd(fee)}, gas aprox. ${usd(gasUsd)}`,"ok");
 
@@ -175,17 +184,19 @@ async function cycle(){
   plan={c,args,t:Date.now()};
   say(4,"Listo: tocá Ejecutar","ok");$("go").disabled=false;
   navigator.vibrate?.(200);
+  if(auto&&running)await execute();
 }
 
 async function loop(){
   while(running){
     try{await cycle()}catch(e){say(0,e.shortMessage||e.message,"no")}
-    await new Promise(r=>setTimeout(r,plan?8000:10000));
+    await new Promise(r=>setTimeout(r,2000));
   }
 }
 $("run").onclick=()=>{running=!running;$("run").textContent=running?"Detener agentes":"Iniciar agentes";if(running)loop()};
 $("ctr").onchange=()=>{try{localStorage.setItem("ctr",$("ctr").value.trim())}catch(e){}};
 $("wal").onclick=async()=>{
+  auto=false;$("auto").textContent="Activar firma automática";
   if(!window.ethereum){$("wal").textContent="Abrí esta página dentro de MetaMask";return}
   try{
     const p=new ethers.BrowserProvider(window.ethereum);
@@ -195,16 +206,40 @@ $("wal").onclick=async()=>{
     $("wal").textContent="Conectada "+signer.address.slice(0,8)+"…";$("dep").disabled=false;
   }catch(e){$("wal").textContent="No se conectó. Agregá Polygon y reintentá"}
 };
-$("go").onclick=async()=>{
+async function execute(){
   if(!plan||Date.now()-plan.t>15000)return say(4,"Cotización vencida, esperá la próxima","no");
-  const {c,args}=plan;$("go").disabled=true;running=false;$("run").textContent="Iniciar agentes";
+  const {c,args}=plan;plan=null;$("go").disabled=true;
+  let tx;
   try{
-    say(4,"Confirmá en tu billetera…");
+    say(4,auto?"Firmando…":"Confirmá en tu billetera…");
     await c.start.staticCall(...args);
-    const tx=await c.start(...args);say(4,"Enviada "+tx.hash.slice(0,12)+"…");
-    await tx.wait();say(4,"Arbitraje completado","ok");
-  }catch(e){say(4,"No se ejecutó: "+(e.reason||e.shortMessage||e.message),"no")}
+    const opt=auto?{gasPrice:(await rpc.getFeeData()).gasPrice*12n/10n}:{};
+    tx=await c.start(...args,opt);sent++;say(4,"Enviada "+tx.hash.slice(0,12)+"…");
+    await tx.wait();fails=0;say(4,"Arbitraje completado","ok");
+  }catch(e){
+    say(4,"No se ejecutó: "+(e.reason||e.shortMessage||e.message),"no");
+    if(tx)fails++;
+  }
+  // Frenos: 3 fallos seguidos o 10 envíos
+  if(auto&&(fails>=3||sent>=10)){stop();say(4,"Frenado por seguridad. Revisá tu saldo y tus operaciones","no")}
+}
+$("go").onclick=()=>{stop();execute()};
+$("auto").onclick=async()=>{
+  try{
+    const w=new ethers.Wallet($("key").value.trim(),rpc);
+    $("key").value="";
+    if(await rpc.getBalance(w.address)>ethers.parseEther("20"))throw Error("Esa cuenta tiene más de 20 POL. Usá una cuenta nueva");
+    signer=w;auto=true;fails=sent=0;
+    $("auto").textContent="Automático: "+w.address.slice(0,8)+"…";
+    $("dep").disabled=false;
+    const ctr=$("ctr").value.trim();
+    let mine=false;
+    try{mine=(await new ethers.Contract(ctr,["function owner() view returns (address)"],rpc).owner())==w.address}catch(e){}
+    if(!mine){$("ctr").value="";$("dep").textContent="Crear mi contrato"}
+    navigator.wakeLock?.request("screen").catch(()=>{});
+  }catch(e){$("key").value="";$("auto").textContent=e.message.includes("POL")?e.message:"Clave no válida o sin conexión. Reintentá"}
 };
+record();
 const worker=`importScripts("https://cdn.jsdelivr.net/npm/solc@0.8.24/soljson.js");
 onmessage=e=>postMessage(Module.cwrap("solidity_compile","string",["string","number","number"])(e.data,0,0))`;
 const compile=()=>new Promise((ok,no)=>{
