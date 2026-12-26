@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:480px;padding:14px;background:var(--bg);color:var(--fg);font:15px/1.4 ui-monospace,Menlo,monospace}
 h1{font-size:1.3rem;margin:0 0 8px}
-input,button{width:100%;margin-top:8px;padding:11px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
+input,button,select{width:100%;margin-top:8px;padding:11px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg)}
 button{border-color:var(--acc);font-weight:700}
 #bots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .bot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px;min-height:84px;font-size:.82rem;overflow-wrap:anywhere}
@@ -29,9 +29,13 @@ button{border-color:var(--acc);font-weight:700}
 <input id="amt" type="number" inputmode="decimal" value="300" aria-label="Préstamo máximo en USDC.e" placeholder="Préstamo máximo USDC.e">
 <input id="min" type="number" inputmode="decimal" value="0.1" aria-label="Ganancia mínima" placeholder="Ganancia mínima">
 <button id="run">Lanzar bots</button>
+<select id="par" aria-label="Par del gráfico"><option value="ETHUSDT">ETH</option><option value="POLUSDT">POL</option><option value="BTCUSDT">BTC</option><option value="LINKUSDT">LINK</option><option value="AAVEUSDT">AAVE</option></select>
+<iframe id="graf" title="Gráfico de velas" style="width:100%;height:340px;border:0;border-radius:10px"></iframe>
+<small>Precio de referencia de Binance (TradingView). Los bots cotizan en los exchanges de Polygon.</small>
 <div id="net">—</div>
 <div id="bots"></div>
 <div id="feed"></div>
+<button id="mm">Conectar MetaMask (confirmás cada operación)</button>
 <input id="key" type="password" autocomplete="off" placeholder="Clave de cuenta NUEVA (opcional, para ejecutar)">
 <button id="auto">Activar ejecución automática</button>
 <button id="dep" disabled>Crear contrato Pro</button>
@@ -159,7 +163,7 @@ async function scan(block){
   if(!on)return;
   let tx;
   try{
-    bot(6,"Firmando y enviando…","work");
+    bot(6,"Firmando (si usás MetaMask, confirmá)","work");navigator.vibrate?.(200);
     tx=await c.start(...args,{gasPrice:fd.gasPrice*13n/10n});sent++;
     await tx.wait();fails=0;bot(6,"Completada","ok");feed("Completada "+tx.hash);
   }catch(e){if(tx)fails++;bot(6,"Falló: "+(e.reason||e.shortMessage),"no")}
@@ -178,7 +182,21 @@ async function loop(){
 }
 function toggle(v){on=v;$("run").textContent=on?"Detener bots":"Lanzar bots";if(on){last=0;navigator.wakeLock?.request("screen").catch(()=>{});loop()}}
 $("run").onclick=()=>toggle(!on);
+function grafico(){const oscuro=window.matchMedia?.("(prefers-color-scheme:dark)").matches;
+  $("graf").src=`https://s.tradingview.com/widgetembed/?symbol=BINANCE%3A${$("par").value||"ETHUSDT"}&interval=1&theme=${oscuro?"dark":"light"}&style=1&timezone=America%2FArgentina%2FBuenos_Aires&locale=es`}
+$("par").onchange=grafico;grafico();
 $("ctr").onchange=()=>{try{localStorage.setItem("ctrPro",$("ctr").value.trim())}catch(e){}};
+$("mm").onclick=async()=>{
+  if(!window.ethereum){$("mm").textContent="Abrí la página dentro de MetaMask";return}
+  try{
+    await window.ethereum.request({method:"eth_requestAccounts"});
+    await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x89"}]});
+    signer=await new ethers.BrowserProvider(window.ethereum).getSigner();
+    const a=await signer.getAddress();
+    fails=sent=0;$("dep").disabled=false;$("mm").textContent="MetaMask "+a.slice(0,8)+"…";$("auto").textContent="Activar ejecución automática";
+    try{if(await new ethers.Contract($("ctr").value.trim(),ABI,rpc).owner()!=a)$("ctr").value=""}catch(e){$("ctr").value=""}
+  }catch(e){$("mm").textContent="No se conectó. Reintentá"}
+};
 $("auto").onclick=async()=>{
   try{
     const w=new ethers.Wallet($("key").value.trim(),rpc);$("key").value="";
