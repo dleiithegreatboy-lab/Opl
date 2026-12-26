@@ -22,15 +22,16 @@ li.ok{box-shadow:-3px 0 var(--ok)}li.no{box-shadow:-3px 0 var(--no)}
 <body>
 <h1>Mesa de arbitraje flash</h1>
 <label>Token a comprar y vender
-<select id="tok"><option value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619">WETH</option><option value="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270">WPOL</option></select></label>
+<select id="tok"><option value="all">Todos (búsqueda automática)</option><option value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619">WETH</option><option value="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270">WPOL</option></select></label>
 <label>Moneda del préstamo<select id="base"><option value="0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174">USDC.e</option><option value="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359">USDC nativo</option></select></label>
-<label>Préstamo (USDC)<input id="amt" type="number" inputmode="decimal" value="5000"></label>
-<label>Ganancia neta mínima (USDC)<input id="min" type="number" inputmode="decimal" value="5"></label>
+<label>Préstamo máximo (USDC)<input id="amt" type="number" inputmode="decimal" value="1000"></label>
+<label>Ganancia neta mínima (USDC)<input id="min" type="number" inputmode="decimal" value="0.1"></label>
 <button id="dep" disabled>Crear mi contrato</button>
 <label>Dirección de tu contrato FlashArb<input id="ctr" placeholder="0x…"></label>
 <button id="wal">Conectar billetera</button>
 <button id="run">Iniciar agentes</button>
 <div id="net">—</div>
+<div id="top"></div>
 <ol>
 <li id="a0"><b>Escáner</b><span>Esperando</span></li>
 <li id="a1"><b>Calculador</b><span>Esperando</span></li>
@@ -120,6 +121,7 @@ const ABI=["function start(address,address,uint256,uint24,bool,uint256)"];
 let signer,plan,running=false;
 try{$("ctr").value=localStorage.getItem("ctr")||""}catch(e){}
 
+const TOKENS={"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619":"WETH","0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270":"WPOL","0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6":"WBTC","0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39":"LINK","0xD6DF932A45C0f255f85145f286eA0b292B21C90B":"AAVE"};
 const say=(i,t,c="")=>{const li=$("a"+i);li.className=c;li.querySelector("span").textContent=t};
 const uni=async(a,b,x,f)=>(await quoter.quoteExactInputSingle.staticCall([a,b,x,f,0]))[0];
 const sus=async(a,b,x)=>(await sushi.getAmountsOut(x,[a,b]))[1];
@@ -128,18 +130,27 @@ const usd=v=>Number(ethers.formatUnits(v,6)).toFixed(2);
 async function cycle(){
   plan=null;$("go").disabled=true;
   [2,3,4].forEach(i=>say(i,"Esperando"));
-  const USDC=$("base").value,mid=$("tok").value,amt=ethers.parseUnits($("amt").value,6),min=ethers.parseUnits($("min").value,6);
-  say(0,"Cotizando los dos sentidos…");
-  const tries=[];
-  for(const f of [100,500,3000]){
-    tries.push((async()=>({f,uniFirst:true,out:await sus(mid,USDC,await uni(USDC,mid,amt,f))}))());
-    tries.push((async()=>({f,uniFirst:false,out:await uni(mid,USDC,await sus(USDC,mid,amt),f)}))());
+  const USDC=$("base").value,max=ethers.parseUnits($("amt").value,6),min=ethers.parseUnits($("min").value,6);
+  const sel=$("tok").value,list=sel=="all"?Object.keys(TOKENS):[sel];
+  const res=[];
+  for(const mid of list){
+    say(0,"Buscando en "+TOKENS[mid]+"…");
+    const tries=[];
+    for(const amt of [max/10n,max/3n,max]) for(const f of [100,500,3000]){
+      tries.push((async()=>({mid,amt,f,uniFirst:true,out:await sus(mid,USDC,await uni(USDC,mid,amt,f))}))());
+      tries.push((async()=>({mid,amt,f,uniFirst:false,out:await uni(mid,USDC,await sus(USDC,mid,amt),f)}))());
+    }
+    (await Promise.allSettled(tries)).forEach(r=>r.status=="fulfilled"&&res.push(r.value));
   }
-  const res=(await Promise.allSettled(tries)).filter(r=>r.status=="fulfilled").map(r=>r.value);
-  if(!res.length)throw Error("No se pudo cotizar. Revisá la conexión.");
-  const best=res.reduce((a,b)=>b.out>a.out?b:a);
-  const route=best.uniFirst?"Uniswap → QuickSwap":"QuickSwap → Uniswap";
-  say(0,route+", pool "+best.f/10000+"%","ok");
+  if(!res.length)throw Error("No se pudo cotizar. Probá de nuevo.");
+  // Resultado antes del gas: lo recibido menos préstamo y comisión
+  const prem=await pool.FLASHLOAN_PREMIUM_TOTAL();
+  const gain=r=>r.out-r.amt-r.amt*prem/10000n;
+  res.sort((a,b)=>gain(b)>gain(a)?1:-1);
+  const name=r=>`${TOKENS[r.mid]}, ${usd(r.amt)}, ${r.uniFirst?"Uniswap → QuickSwap":"QuickSwap → Uniswap"}`;
+  $("top").innerHTML="<p><b>Mejores rutas (antes del gas)</b></p>"+res.slice(0,5).map(r=>`<p>${name(r)}: <b>${usd(gain(r))}</b></p>`).join("");
+  const best=res[0],{mid,amt}=best;
+  say(0,res.length+" rutas revisadas. Mejor: "+name(best),"ok");
 
   const fee=amt*(await pool.FLASHLOAN_PREMIUM_TOTAL())/10000n;
   const args=[USDC,mid,amt,best.f,best.uniFirst,min];
@@ -169,7 +180,7 @@ async function cycle(){
 async function loop(){
   while(running){
     try{await cycle()}catch(e){say(0,e.shortMessage||e.message,"no")}
-    await new Promise(r=>setTimeout(r,plan?8000:3000));
+    await new Promise(r=>setTimeout(r,plan?8000:10000));
   }
 }
 $("run").onclick=()=>{running=!running;$("run").textContent=running?"Detener agentes":"Iniciar agentes";if(running)loop()};
