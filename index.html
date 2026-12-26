@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPULENCE MULTI-DEX V6.5</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPULENCE MULTI-DEX V6.8</title>
 <style>
 :root{--bg:#07111d;--p:#101e2e;--line:#29445e;--txt:#edf5ff;--muted:#9db2c8;--cyan:#4ce5f4;--green:#39d6a0;--red:#ff718b;--gold:#e8c879}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173650,#07101b 60%);color:var(--txt);font:14px system-ui,Arial}.app{max-width:1400px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:23px;font-weight:900}h1{font-size:18px;letter-spacing:1.4px;margin:0}.muted,small{color:var(--muted)}.tiny{font-size:11px}.panel{background:#101d2cee;border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:13px}.panel h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:0 0 12px;color:#cfe0f2}.row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.field{display:grid;gap:5px;flex:1;min-width:145px}.field label{font-size:11px;color:var(--muted)}input,select,.btn{background:#091522;color:var(--txt);border:1px solid #36516c;border-radius:8px;padding:10px 12px;width:100%}.btn{cursor:pointer;font-weight:700;width:auto}.primary{background:linear-gradient(110deg,#087f98,#4ce5f4);color:#041018;border:0}.btn:disabled{opacity:.5}.pill{padding:7px 10px;border:1px solid var(--line);border-radius:20px;font-size:11px;color:var(--muted)}.pill b{color:var(--green)}.status{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.notice{line-height:1.5;background:#0b1725;border:1px solid #314b64;padding:11px;border-radius:9px;color:#b8cadd;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#0b1725;border:1px solid #263b50;padding:11px;border-radius:9px}.metric strong{display:block;font-size:18px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #263b50;font-size:12px;white-space:nowrap}th{font-size:10px;color:var(--muted);letter-spacing:.7px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--gold)}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.log{max-height:200px;overflow:auto;font:11px ui-monospace,monospace;color:#a9c0d5;line-height:1.6}.footer{font-size:11px;color:var(--muted);margin:15px 2px}@media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -25,7 +25,7 @@
 @media(max-width:850px){.agent-grid{grid-template-columns:repeat(2,minmax(130px,1fr))}.profit-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head><body><main class="app">
-<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.5 · TOKEN-ADDRESS POOL SCANNER · SOLO LECTURA</div></div></div><div class="row" style="align-items:center"><button class="btn" id="walletBtn" type="button">Conectar MetaMask</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header>
+<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.8 · MULTI-WALLET EIP-6963 · PAPER</div></div></div><div class="row" style="align-items:center"><button class="btn" id="connectMetaMask" type="button">Conectar MetaMask</button><button class="btn" id="connectPhantom" type="button">Conectar Phantom</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header><div class="notice" style="margin-top:10px">Selector de wallet EVM: elegí explícitamente MetaMask o Phantom. OPULENCE solo solicita conexión y lectura de cuenta/red; esta versión no solicita firmas ni envía transacciones.</div>
 <div class="status"><span class="pill">Prioridad: <b>Polygon</b></span><span class="pill">Alternativas: <b>Base · Arbitrum · Optimism · BNB</b></span><span class="pill" id="api">DATOS: esperando</span></div>
 <section class="panel"><h2>Scanner por contrato</h2><div class="row">
 <div class="field"><label>Activo base</label><select id="asset"><option value="USDC">USDC</option><option value="WETH">WETH</option><option value="WMATIC">WMATIC / WPOL</option><option value="WBNB">WBNB</option></select></div>
@@ -107,21 +107,68 @@ $('scan').addEventListener('click',scan);
 <script>
 (()=>{
  const $=id=>document.getElementById(id);
- // MetaMask connection only: request account and chain; never requests signatures or transaction approval.
- const btn=$('walletBtn'),state=$('walletState');
- async function connectWallet(){
-  if(!window.ethereum){state.textContent='WALLET: MetaMask no detectada';return}
-  try{
-   btn.disabled=true;btn.textContent='Conectando…';
-   const accounts=await window.ethereum.request({method:'eth_requestAccounts'});
-   const chain=await window.ethereum.request({method:'eth_chainId'});
-   if(accounts&&accounts[0]){state.textContent='WALLET: '+accounts[0].slice(0,6)+'…'+accounts[0].slice(-4)+' · '+chain;btn.textContent='MetaMask conectada'}
-   else{state.textContent='WALLET: sin cuenta';btn.textContent='Conectar MetaMask'}
-  }catch(e){state.textContent='WALLET: conexión cancelada';btn.textContent='Conectar MetaMask'}
-  finally{btn.disabled=false}
+
+ // Wallet selector: EIP-6963 provider discovery, with explicit provider selection.
+ const walletState=$('walletState'), mmBtn=$('connectMetaMask'), phBtn=$('connectPhantom');
+ const discovered=new Map(); let activeProvider=null, activeWallet=''; let discoveryDone=false;
+ function announce(event){
+   const info=event.detail?.info, provider=event.detail?.provider;
+   if(info?.uuid && provider) discovered.set(info.uuid,{info,provider});
  }
- if(btn)btn.addEventListener('click',connectWallet);
- if(window.ethereum){window.ethereum.on?.('accountsChanged',a=>{state.textContent=a?.[0]?'WALLET: '+a[0].slice(0,6)+'…'+a[0].slice(-4):'WALLET: desconectada'});window.ethereum.on?.('chainChanged',c=>{state.textContent='WALLET: red '+c+' · reconectar si hace falta'})}
+ window.addEventListener('eip6963:announceProvider',announce);
+ try{window.dispatchEvent(new Event('eip6963:requestProvider'));}catch(e){}
+ function candidates(){
+   const list=[...discovered.values()];
+   const add=(info,provider)=>{if(provider && !list.some(x=>x.provider===provider))list.push({info,provider})};
+   const eth=window.ethereum;
+   if(eth?.providers?.length) eth.providers.forEach((p,i)=>add({name:p.isMetaMask?'MetaMask':p.isPhantom?'Phantom EVM':'Proveedor EVM '+(i+1),rdns:p.isMetaMask?'io.metamask':p.isPhantom?'app.phantom': 'unknown'},p));
+   if(window.phantom?.ethereum) add({name:'Phantom',rdns:'app.phantom'},window.phantom.ethereum);
+   if(eth && !eth.providers?.length) add({name:eth.isMetaMask?'MetaMask':eth.isPhantom?'Phantom EVM':'Proveedor EVM',rdns:eth.isMetaMask?'io.metamask':eth.isPhantom?'app.phantom':'unknown'},eth);
+   return list;
+ }
+ function choose(kind){
+   const list=candidates();
+   if(kind==='metamask'){
+     return list.find(x=>x.info.rdns==='io.metamask') ||
+       list.find(x=>x.provider.isMetaMask && !x.provider.isPhantom);
+   }
+   return list.find(x=>x.info.rdns==='app.phantom') ||
+     list.find(x=>x.provider.isPhantom);
+ }
+ const chainNames={'0x1':'Ethereum Mainnet','0x89':'Polygon','0x2105':'Base','0xa4b1':'Arbitrum One','0xa':'Optimism','0x38':'BNB Smart Chain'};
+ async function connect(kind){
+   const btn=kind==='metamask'?mmBtn:phBtn, label=kind==='metamask'?'MetaMask':'Phantom';
+   btn.disabled=true;btn.textContent='Buscando '+label+'…';
+   try{
+     // Allow EIP-6963 announcements to arrive before selecting a provider.
+     await new Promise(r=>setTimeout(r,350));
+     const match=choose(kind);
+     if(!match){
+       walletState.textContent=label+': no detectada. Revisá la extensión.';
+       btn.textContent='Conectar '+label; return;
+     }
+     const provider=match.provider;
+     const accounts=await provider.request({method:'eth_requestAccounts'});
+     const chain=await provider.request({method:'eth_chainId'});
+     if(!accounts?.length){walletState.textContent=label+': sin cuenta autorizada';return}
+     activeProvider=provider;activeWallet=label;
+     const addr=accounts[0], network=chainNames[chain]||('Chain '+chain);
+     walletState.textContent=label+' · '+addr.slice(0,6)+'…'+addr.slice(-4)+' · '+network;
+     mmBtn.textContent=label==='MetaMask'?'MetaMask conectada':'Conectar MetaMask';
+     phBtn.textContent=label==='Phantom'?'Phantom conectada':'Conectar Phantom';
+     provider.on?.('accountsChanged',a=>{
+       walletState.textContent=a?.[0]?label+' · '+a[0].slice(0,6)+'…'+a[0].slice(-4):'WALLET: desconectada';
+     });
+     provider.on?.('chainChanged',c=>{walletState.textContent=label+' · '+(chainNames[c]||c)+' · reconectar si hace falta'});
+   }catch(e){
+     walletState.textContent=label+': conexión cancelada o rechazada';
+   }finally{
+     btn.disabled=false;
+     if(btn.textContent.startsWith('Buscando'))btn.textContent='Conectar '+label;
+   }
+ }
+ mmBtn?.addEventListener('click',()=>connect('metamask'));
+ phBtn?.addEventListener('click',()=>connect('phantom'));
  // Agent teams
  const dev=[
  ['SCOUT','Descubre tokens y mercados','#ff9a42','Busca pares, actividad inicial y candidatos.'],
