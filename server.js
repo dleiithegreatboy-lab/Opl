@@ -5,7 +5,13 @@ const API_KEY = process.env.ZERO_EX_API_KEY;
 const PORT = Number(process.env.PORT || 3000);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://dleiithegreatboy-lab.github.io';
 const CHAINS = {
- polygon:{id:137,name:'Polygon',gasToken:'POL',usdc:'0x3c499c542cef5e3811e1192ce70d8cc03d5c3359',weth:'0x7ceb23fd6bc0add59e62ac25578270cf1b9f619'},
+ polygon: {
+  id: 137,
+  name: 'Polygon',
+  gasToken: 'POL',
+  usdc: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
+  weth: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619'
+},
  base:{id:8453,name:'Base',gasToken:'ETH',usdc:'0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',weth:'0x4200000000000000000000000000000000000006'},
  arbitrum:{id:42161,name:'Arbitrum',gasToken:'ETH',usdc:'0xaf88d065e77c8cc2239327c5edb3a432268e5831',weth:'0x82af49447d8a07e3bd95bd0d56f35241523fbab1'},
  optimism:{id:10,name:'Optimism',gasToken:'ETH',usdc:'0x0b2c639c533813f4aa9d7837caf62653d097ff85',weth:'0x4200000000000000000000000000000000000006'}
