@@ -36,10 +36,20 @@ async function handle(req,res){
   const entrada = JSON.parse(raw || '{}');
 
 const nombreCadena = entrada.cadena ?? entrada.chain;
-const cadena = CADENAS[nombreCadena];;if(!chain)throw new Error('Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.');
-  const cantidad = Number(
+const cadena = CHAINS[nombreCadena];;;if(!chain)throw new Error('Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.');
+const amount = Number(
   entrada.cantidadUsdc ?? entrada.amountUsdc
-);;if(!Number.isFinite(amount)||amount<10||amount>100000)throw new Error('El capital de prueba debe estar entre 10 y 100000 USDC.');
+);
+
+if (
+  !Number.isFinite(amount) ||
+  amount < 10 ||
+  amount > 100000
+) {
+  throw new Error(
+    'El capital de prueba debe estar entre 10 y 100000 USDC.'
+  );
+}
   const sellUsdc=parseUnits(amount.toFixed(6),6);
   const first=await getPrice(chain,chain.usdc,chain.weth,sellUsdc);
   const second=await getPrice(chain,chain.weth,chain.usdc,BigInt(first.buyAmount));
