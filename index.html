@@ -24,8 +24,10 @@
 .sim-status{font-size:12px;line-height:1.55;color:#b7cadd}
 @media(max-width:850px){.agent-grid{grid-template-columns:repeat(2,minmax(130px,1fr))}.profit-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
-</head><body><main class="app">
-<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.8 · MULTI-WALLET EIP-6963 · PAPER</div></div></div><div class="row" style="align-items:center"><button class="btn" id="connectMetaMask" type="button">Conectar MetaMask</button><button class="btn" id="connectPhantom" type="button">Conectar Phantom</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header><div class="notice" style="margin-top:10px">Selector de wallet EVM: elegí explícitamente MetaMask o Phantom. OPULENCE solo solicita conexión y lectura de cuenta/red; esta versión no solicita firmas ni envía transacciones.</div>
+<style>
+.quote-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:9px}.quote-metric{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px}.quote-metric small{color:#9db2c8}.quote-metric strong{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere}.quote-result{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px;margin-top:12px}.quote-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #20364b;font-size:12px}.quote-line:last-child{border:0}.quote-state{font-size:12px;line-height:1.55;color:#b7cadd;margin-top:10px}.quote-state.good{color:#55e6b3}.quote-state.bad{color:#ff8799}@media(max-width:850px){.quote-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}
+</style></head><body><main class="app">
+<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.9 · DEX QUOTE ENGINE · PAPER</div></div></div><div class="row" style="align-items:center"><button class="btn" id="connectMetaMask" type="button">Conectar MetaMask</button><button class="btn" id="connectPhantom" type="button">Conectar Phantom</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header><div class="notice" style="margin-top:10px">Selector de wallet EVM: elegí explícitamente MetaMask o Phantom. OPULENCE solo solicita conexión y lectura de cuenta/red; esta versión no solicita firmas ni envía transacciones.</div>
 <div class="status"><span class="pill">Prioridad: <b>Polygon</b></span><span class="pill">Alternativas: <b>Base · Arbitrum · Optimism · BNB</b></span><span class="pill" id="api">DATOS: esperando</span></div>
 <section class="panel"><h2>Scanner por contrato</h2><div class="row">
 <div class="field"><label>Activo base</label><select id="asset"><option value="USDC">USDC</option><option value="WETH">WETH</option><option value="WMATIC">WMATIC / WPOL</option><option value="WBNB">WBNB</option></select></div>
@@ -38,9 +40,37 @@
 <div class="grid"><section class="panel"><h2>Gas · lectura RPC</h2><div class="tablewrap"><table><thead><tr><th>Red</th><th>Gas (Gwei)</th><th>Token</th><th>Estado</th></tr></thead><tbody id="gas"><tr><td colspan="4">Se consulta al iniciar.</td></tr></tbody></table></div><p class="tiny muted">Gwei no equivale al costo total de una transacción. Falta estimar gas por ruta y precio USD del token de gas.</p></section><section class="panel"><h2>Registro</h2><div class="log" id="log">[OPULENCE] V6.5 listo. Sin firma ni ejecución.</div></section></div>
 <section class="panel"><h2>Agentes</h2><div class="cards"><div class="metric">DISCOVERY<strong class="good">Por contrato</strong></div><div class="metric">DEX SCANNER<strong class="good">Pools</strong></div><div class="metric">LIQUIDITY<strong class="good">Filtro activo</strong></div><div class="metric">RISK<strong class="warn">Validación pendiente</strong></div></div></section>
 
+<section class="panel" id="dexQuoteEngine">
+ <h2>DEX QUOTE ENGINE · ROUTER INDICATIVO · PAPER</h2>
+ <div class="notice">Consulta dos cotizaciones consecutivas del agregador 0x: USDC → WETH y luego WETH → USDC, usando el importe de salida real de la primera cotización. Es una simulación de ida y vuelta; no envía ni firma transacciones. Los precios indicativos pueden cambiar antes de una ejecución.</div>
+ <div class="row" style="margin-top:12px">
+  <div class="field" style="min-width:260px"><label>URL del backend seguro (Render/Railway)</label><input id="quoteBackend" type="url" placeholder="https://tu-backend.onrender.com"></div>
+  <div class="field"><label>Red para cotizar</label><select id="quoteChain"><option value="polygon">Polygon</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="optimism">Optimism</option></select></div>
+  <div class="field"><label>Capital de entrada (USDC)</label><select id="quoteAmount"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select></div>
+  <div class="field"><label>Precio del gas token (USD)</label><input id="nativeUsd" type="number" min="0" step="0.0001" placeholder="Ingresar precio actual"></div>
+ </div>
+ <div class="row" style="margin-top:9px">
+  <div class="field"><label>Buffer de slippage (bps)</label><input id="quoteSlippage" type="number" min="0" max="500" value="20"></div>
+  <div class="field"><label>Premium flash loan (bps)</label><input id="quotePremium" type="number" min="0" max="300" value="5"></div>
+  <button class="btn primary" id="getCycleQuote" type="button">Cotizar ciclo real (solo lectura)</button>
+ </div>
+ <div class="quote-grid" style="margin-top:12px">
+  <div class="quote-metric"><small>USDC inicial</small><strong id="qInput">—</strong></div>
+  <div class="quote-metric"><small>WETH recibido</small><strong id="qWeth">—</strong></div>
+  <div class="quote-metric"><small>USDC final</small><strong id="qOutput">—</strong></div>
+  <div class="quote-metric"><small>Resultado neto estimado</small><strong id="qNet">—</strong></div>
+ </div>
+ <div class="quote-result">
+  <div class="quote-line"><span>Gas estimado del ciclo</span><b id="qGas">—</b></div>
+  <div class="quote-line"><span>Reserva por slippage</span><b id="qSlip">—</b></div>
+  <div class="quote-line"><span>Premium flash loan estimado</span><b id="qPremiumCost">—</b></div>
+  <div class="quote-line"><span>Proveedor / bloque de cotización</span><b id="qSource">—</b></div>
+ </div>
+ <div class="quote-state" id="quoteStatus">Para comenzar, desplegá el backend y pegá su URL. La clave 0x se guarda únicamente como variable de entorno en el servidor.</div>
+</section>
 <section class="panel">
- <h2>PROFIT SIMULATOR · PAPER</h2>
- <div class="notice">Simulación preliminar basada en los spreads detectados por DEX Screener. No es una cotización de router ni garantiza ejecución. Los costos son supuestos configurables; no se firma ni se envía ninguna transacción.</div>
+ <h2>SPREAD SIMULATOR · REFERENCIA PRELIMINAR</h2>
+ <div class="notice">Referencia matemática del spread del scanner. Para estimación basada en cotizaciones del agregador, utilizá DEX QUOTE ENGINE. No se firma ni se envía ninguna transacción.</div>
  <div class="row" style="margin-top:12px">
   <div class="field"><label>Capital simulado (USD)</label><select id="simAmount"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select></div>
   <div class="field"><label>Coste DEX estimado por lado (%)</label><input id="dexFee" type="number" min="0" max="2" step="0.01" value="0.30"></div>
@@ -63,7 +93,7 @@
  <h2 style="margin-top:18px">TRADE TEAM</h2><div class="agent-grid" id="tradeAgents"></div>
  <div class="agent-detail" id="agentDetail">Seleccioná un robot para ver su función y los datos que necesita.</div>
 </section>
-<div class="footer">OPULENCE V6.5 · Solo datos públicos. No conecta ni firma wallets. No ejecuta swaps ni flash loans.</div></main>
+<div class="footer">OPULENCE V6.9 · Cotizaciones indicativas 0x vía backend. Sin firma ni ejecución de swaps o flash loans.</div></main>
 <script>
 const $=id=>document.getElementById(id);
 const networks={
@@ -191,6 +221,37 @@ $('scan').addEventListener('click',scan);
  document.querySelectorAll('.agent-card').forEach(el=>{const pick=()=>{document.querySelectorAll('.agent-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');const a=detail[el.dataset.id];$('agentDetail').innerHTML='<b>'+a[0]+'</b> — '+a[3]};el.addEventListener('click',pick);el.addEventListener('keydown',e=>{if(e.key==='Enter')pick()})});
  const states=['Analizando datos disponibles','Esperando fuente externa','Validando información','En cola de simulación PAPER','Sin permiso de ejecución'];let k=0;
  setInterval(()=>{const cards=[...document.querySelectorAll('.agent-card')];if(!cards.length)return;const c=cards[k%cards.length];c.querySelector('.agent-state span').textContent=states[k%states.length];k++},2200);
+
+ // DEX Quote Engine: backend proxy keeps the 0x API key off the public GitHub Pages client.
+ const quoteBtn=$('getCycleQuote');
+ const fmt=(v,d=6)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
+ async function runCycleQuote(){
+   const base=$('quoteBackend').value.trim().replace(/\/$/,'');
+   const status=$('quoteStatus');
+   if(!base){status.className='quote-state bad';status.textContent='Falta la URL del backend. Primero desplegá la carpeta backend y configurá ZERO_EX_API_KEY en el servidor.';return}
+   const amount=Number($('quoteAmount').value),chain=$('quoteChain').value;
+   const slippageBps=Number($('quoteSlippage').value),premiumBps=Number($('quotePremium').value),nativeUsd=Number($('nativeUsd').value);
+   if(!(amount>0)||slippageBps<0||premiumBps<0){status.className='quote-state bad';status.textContent='Revisá capital, slippage y premium.';return}
+   quoteBtn.disabled=true;quoteBtn.textContent='Consultando dos rutas…';status.className='quote-state';status.textContent='Solicitando cotización USDC → WETH y WETH → USDC. No se está firmando nada.';
+   try{
+    const resp=await fetch(base+'/api/cycle-quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chain,amountUsdc:amount})});
+    const data=await resp.json();if(!resp.ok)throw new Error(data.error||('HTTP '+resp.status));
+    const first=Number(data.first.buyAmountFormatted),final=Number(data.second.buyAmountFormatted);
+    const gross=final-amount,slipReserve=final*slippageBps/10000,premium=amount*premiumBps/10000;
+    const gasNative=Number(data.gasCostNative||0),gasUsd=nativeUsd>0?gasNative*nativeUsd:null;
+    const net=gasUsd===null?null:gross-slipReserve-premium-gasUsd;
+    $('qInput').textContent=fmt(amount,2)+' USDC';$('qWeth').textContent=fmt(first,8)+' WETH';$('qOutput').textContent=fmt(final,4)+' USDC';
+    $('qNet').textContent=net===null?'Falta gas USD':(net>=0?'+':'')+'$'+fmt(net,4);$('qNet').style.color=net===null?'#e8c879':net>0?'#55e6b3':'#ff8799';
+    $('qGas').textContent=gasNative>0?fmt(gasNative,8)+' '+data.gasToken+(gasUsd!==null?' · $'+fmt(gasUsd,4):' · falta precio USD'): 'No informado por el proveedor';
+    $('qSlip').textContent='$'+fmt(slipReserve,4)+' ('+slippageBps+' bps)';$('qPremiumCost').textContent='$'+fmt(premium,4)+' ('+premiumBps+' bps)';
+    $('qSource').textContent='0x Swap API · '+data.network+' · '+(data.first.blockNumber||data.second.blockNumber||'bloque no informado');
+    if(data.liquidityAvailable===false)throw new Error('El proveedor indicó que no hay liquidez disponible para una de las dos cotizaciones.');
+    if(net===null){status.className='quote-state';status.textContent='Cotizaciones indicativas recibidas. El resultado neto queda INDETERMINADO hasta ingresar el precio USD actual de '+data.gasToken+'. Las comisiones DEX ya están reflejadas en los importes cotizados; no se descuentan dos veces.'}
+    else{status.className='quote-state '+(net>0?'good':'bad');status.textContent='Ciclo cotizado en modo solo lectura. Resultado después de reserva de slippage, premium supuesto y gas: '+(net>0?'positivo antes de otros riesgos y costes no incluidos.':'negativo: rechazar en PAPER.')+' No es garantía de ejecución ni incluye riesgo de cambio de precio, MEV o fallo.'}
+   }catch(e){status.className='quote-state bad';status.textContent='Error de cotización: '+e.message+'. Verificá backend, clave 0x, CORS y que la red esté soportada.'}
+   finally{quoteBtn.disabled=false;quoteBtn.textContent='Cotizar ciclo real (solo lectura)'}
+ }
+ quoteBtn?.addEventListener('click',runCycleQuote);
  // Read the last scanner results from the rendered opportunity table. Only use visible preliminary spread.
  function simulate(){
   const rows=[...document.querySelectorAll('#rows tr')].filter(r=>r.cells.length>=8);
