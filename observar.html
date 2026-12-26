@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar de rutas</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef5f4;--card:#fff;--fg:#0d2422;--mut:#56706d;--line:#bfd8d4;--acc:#00796b;--ok:#137a3f;--no:#b3364c}
+@media(prefers-color-scheme:dark){:root{--bg:#06100f;--card:#0c1c1a;--fg:#d9fff7;--mut:#7ea8a1;--line:#1b403a;--acc:#2ee6c5;--ok:#63f58d;--no:#ff7189}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.4 ui-monospace,Menlo,monospace}
+h1{font-size:1.3rem;margin:0}small{color:var(--mut)}
+.radar{width:190px;height:190px;margin:14px auto;border-radius:50%;border:1px solid var(--acc);display:grid;place-items:center;position:relative;background:repeating-radial-gradient(circle,transparent 0 30px,var(--line) 31px 32px)}
+.radar:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 270deg,var(--acc));opacity:.35}
+.on:before{animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.on:before{animation:none}}
+#best{position:relative;font-size:1.5rem;font-weight:700;background:var(--card);padding:6px 10px;border-radius:8px}
+.row{display:flex;gap:8px;margin:8px 0}
+select,input,button{width:100%;min-width:0;padding:11px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px}
+#go{background:var(--acc);color:var(--bg);font-weight:700}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+canvas{width:100%;height:90px;background:var(--card);border-radius:8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0}
+summary{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<h1>Radar de rutas</h1>
+<small>Solo observa: no usa claves ni envía operaciones</small>
+<div class="radar" id="radar"><div id="best">—</div></div>
+<div class="row"><select id="base" aria-label="Moneda"><option value="0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174">USDC.e</option><option value="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359">USDC nativo</option></select><input id="amt" type="number" inputmode="decimal" value="100" aria-label="Monto"></div>
+<button id="go">Encender radar</button>
+<div class="row"><button class="chip" data-f="all" aria-pressed="true">Todas</button><button class="chip" data-f="2">2 pasos</button><button class="chip" data-f="3">3 pasos</button></div>
+<p id="stat">En espera</p>
+<canvas id="chart" width="440" height="90"></canvas>
+<small>Mejor resultado por vuelta; la línea recta es el cero</small>
+<p id="log"></p>
+<div id="list"></div>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const rpc=new ethers.JsonRpcProvider("https://polygon-bor-rpc.publicnode.com");
+const K=(a,abi)=>new ethers.Contract(a,abi,rpc);
+const uq=K("0x61fFE014bA17989E743c5F6cB21bF9697530B21e",["function quoteExactInputSingle((address,address,uint256,uint24,uint160)) returns (uint256,uint160,uint32,uint256)"]);
+const q2=K("0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",["function getAmountsOut(uint256,address[]) view returns (uint256[])"]);
+const q3=K("0xa15F0D7377B2A0C0c10db057f641beD21028FC89",["function quoteExactInputSingle(address,address,uint256,uint160) returns (uint256,uint16)"]);
+const pool=K("0x794a61358D6845594F94dc1DB02A252b5b4814aD",["function FLASHLOAN_PREMIUM_TOTAL() view returns (uint128)"]);
+const uni=f=>async(a,b,x)=>(await uq.quoteExactInputSingle.staticCall([a,b,x,f,0]))[0];
+const V={"Uni 0,01%":uni(100),"Uni 0,05%":uni(500),"Uni 0,3%":uni(3000),
+ "Quick V2":async(a,b,x)=>(await q2.getAmountsOut(x,[a,b]))[1],
+ "Quick V3":async(a,b,x)=>(await q3.quoteExactInputSingle.staticCall(a,b,x,0))[0]};
+const WPOL="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
+const T={WETH:"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",WPOL,WBTC:"0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6",USDT:"0xc2132D05D31c914a87C6611C10748AEb04B58e8F",LINK:"0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39",AAVE:"0xD6DF932A45C0f255f85145f286eA0b292B21C90B"};
+let on=false,busy=false,filter="all",routes=[],hist=[],greens=0,laps=0;
+
+const quotes=async(a,b,x)=>(await Promise.all(Object.entries(V).map(async([n,q])=>{try{return{n,out:await q(a,b,x)}}catch(e){return null}}))).filter(Boolean);
+const top=l=>l.reduce((a,b)=>!a||b.out>a.out?b:a,null);
+const usd=v=>Number(ethers.formatUnits(v,6)).toFixed(3);
+
+async function scan(){
+  const base=$("base").value,amt=ethers.parseUnits($("amt").value,6);
+  const [prem,fd,polUsd,block]=await Promise.all([pool.FLASHLOAN_PREMIUM_TOTAL(),rpc.getFeeData(),uni(500)(WPOL,base,10n**18n),rpc.getBlockNumber()]);
+  const found=[],first={};
+  const add=(name,out,path,steps)=>{
+    const fee=amt*prem/10000n,gas=fd.gasPrice*(steps==2?500000n:700000n)*polUsd/10n**18n;
+    found.push({name,steps,path,fee,gas,net:out-amt-fee-gas});
+  };
+  for(const [s,t] of Object.entries(T)){
+    if(!on)return;
+    $("stat").textContent="Escaneando "+s+"…";
+    first[s]=await quotes(base,t,amt);
+    for(const a of first[s]){
+      const b=top((await quotes(t,base,a.out)).filter(x=>x.n!=a.n));
+      if(b)add(s,b.out,`Comprar en ${a.n}, vender en ${b.n}`,2);
+    }
+  }
+  for(const [x,y] of [["WETH","WPOL"],["WPOL","WETH"],["WETH","WBTC"],["WBTC","WETH"]]){
+    const a=top(first[x]);if(!a||!on)continue;
+    const b=top(await quotes(T[x],T[y],a.out));if(!b)continue;
+    const c=top(await quotes(T[y],base,b.out));
+    if(c)add(x+" → "+y,c.out,`${a.n}, luego ${b.n}, luego ${c.n}`,3);
+  }
+  if(!found.length)throw Error("sin cotizaciones");
+  routes=found.sort((a,b)=>b.net>a.net?1:-1);
+  laps++;
+  const best=routes[0].net;
+  if(best>0n){greens++;navigator.vibrate?.(200)}
+  hist=[...hist,Number(usd(best))].slice(-60);
+  $("stat").textContent=`Bloque ${block}: ${routes.length} rutas`;
+  $("log").textContent=`${laps} vueltas, ${greens} en verde`;
+  render();chart();
+}
+function render(){
+  const open=[...document.querySelectorAll("details[open]")].map(d=>d.dataset.k);
+  const color=n=>n>0n?"var(--ok)":"var(--no)";
+  if(routes[0]){$("best").textContent=usd(routes[0].net);$("best").style.color=color(routes[0].net)}
+  $("list").innerHTML=routes.filter(r=>filter=="all"||r.steps==filter).slice(0,8).map(r=>{const k=r.name+r.path;
+    return `<details data-k="${k}" ${open.includes(k)?"open":""}><summary><span>${r.name}</span><b style="color:${color(r.net)}">${usd(r.net)}</b></summary><p>${r.path}<br>Préstamo: ${usd(r.fee)}<br>Gas estimado: ${usd(r.gas)}</p></details>`}).join("");
+}
+function chart(){
+  const c=$("chart").getContext("2d"),m=Math.max(.01,...hist.map(Math.abs));
+  const css=getComputedStyle(document.documentElement);
+  c.clearRect(0,0,440,90);
+  const line=(pts,col)=>{c.strokeStyle=css.getPropertyValue(col);c.lineWidth=2;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};
+  line([[0,45],[440,45]],"--line");
+  line(hist.map((v,i)=>[i*440/59,45-v/m*40]),"--acc");
+}
+async function loop(){
+  if(busy)return;busy=true;
+  while(on){
+    try{await scan()}catch(e){$("stat").textContent="Error de red, reintentando…"}
+    await new Promise(r=>setTimeout(r,4000));
+  }
+  busy=false;$("stat").textContent="Radar apagado";
+}
+$("go").onclick=()=>{on=!on;$("radar").classList.toggle("on",on);$("go").textContent=on?"Apagar radar":"Encender radar";if(on)loop()};
+document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x==b));render()});
+</script>
+</body>
+</html>
