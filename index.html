@@ -1,269 +1,46 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mesa de arbitraje flash</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OPULENCE MULTI-DEX · V6.3</title>
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:#eef2f6;--fg:#14233b;--card:#fff;--line:#c5cfdc;--acc:#1f57c3;--ok:#13795b;--no:#b23a48}
-@media(prefers-color-scheme:dark){:root{--bg:#111c2e;--fg:#e6edf7;--card:#1a2940;--line:#34486a;--acc:#6f9dff;--ok:#55cfa5;--no:#ff8b98}}
-body{margin:0 auto;max-width:480px;padding:16px;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
-h1{font-size:1.5rem;margin:0 0 12px}
-label{display:block;margin-top:10px;font-size:.9rem}
-input,select,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
-button{margin-top:10px;background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
-button:disabled{opacity:.4}
-ol{padding:0;list-style:none;margin:16px 0;border-left:3px solid var(--line)}
-li{padding:8px 12px}li b{display:block}
-li.ok{box-shadow:-3px 0 var(--ok)}li.no{box-shadow:-3px 0 var(--no)}
-#net{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums}
-</style>
-</head>
-<body>
-<h1>Mesa de arbitraje flash</h1>
-<label>Token a comprar y vender
-<select id="tok"><option value="all">Todos (búsqueda automática)</option><option value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619">WETH</option><option value="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270">WPOL</option></select></label>
-<label>Moneda del préstamo<select id="base"><option value="0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174">USDC.e</option><option value="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359">USDC nativo</option></select></label>
-<label>Préstamo máximo (USDC)<input id="amt" type="number" inputmode="decimal" value="1000"></label>
-<label>Ganancia neta mínima (USDC)<input id="min" type="number" inputmode="decimal" value="0.1"></label>
-<button id="dep" disabled>Crear mi contrato</button>
-<label>Dirección de tu contrato FlashArb<input id="ctr" placeholder="0x…"></label>
-<button id="wal">Conectar billetera</button>
-<label>Firma automática: clave privada de una cuenta NUEVA con pocos POL (no se guarda)<input id="key" type="password" autocomplete="off"></label>
-<button id="auto">Activar firma automática</button>
-<button id="run">Iniciar agentes</button>
-<div id="net">—</div>
-<div id="top"></div>
-<p id="log"></p>
-<ol>
-<li id="a0"><b>Escáner</b><span>Esperando</span></li>
-<li id="a1"><b>Calculador</b><span>Esperando</span></li>
-<li id="a2"><b>Riesgo</b><span>Esperando</span></li>
-<li id="a3"><b>Simulador</b><span>Esperando</span></li>
-<li id="a4"><b>Ejecutor</b><span>Esperando</span></li>
-</ol>
-<button id="go" disabled>Ejecutar arbitraje</button>
-<script type="text/plain" id="sol">
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
-
-// Polygon PoS: Aave V3 + Uniswap V3 + QuickSwap V2. Sin auditar.
-interface IERC20 {
-    function approve(address, uint256) external returns (bool);
-    function transfer(address, uint256) external returns (bool);
-    function balanceOf(address) external view returns (uint256);
-}
-interface IPool {
-    function flashLoanSimple(address, address, uint256, bytes calldata, uint16) external;
-}
-interface IUni {
-    struct Params {
-        address tokenIn; address tokenOut; uint24 fee; address recipient;
-        uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96;
-    }
-    function exactInputSingle(Params calldata) external payable returns (uint256);
-}
-interface IQuick {
-    function swapExactTokensForTokens(uint256, uint256, address[] calldata, address, uint256)
-        external returns (uint256[] memory);
-}
-
-contract FlashArb {
-    address public immutable owner = msg.sender;
-    address constant POOL = 0x794a61358D6845594F94dc1DB02A252b5b4814aD;
-    address constant UNI = 0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45;
-    address constant QUICK = 0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff;
-
-    function start(address asset, address mid, uint256 amount, uint24 fee,
-                   bool uniFirst, uint256 minProfit) external {
-        require(msg.sender == owner, "solo owner");
-        bytes memory data = abi.encode(mid, fee, uniFirst, minProfit);
-        IPool(POOL).flashLoanSimple(address(this), asset, amount, data, 0);
-        // Envia la ganancia al owner
-        uint256 bal = IERC20(asset).balanceOf(address(this));
-        if (bal > 0) require(IERC20(asset).transfer(owner, bal), "transfer");
-    }
-
-    function executeOperation(address asset, uint256 amount, uint256 premium,
-                              address initiator, bytes calldata data) external returns (bool) {
-        require(msg.sender == POOL && initiator == address(this), "no autorizado");
-        (address mid, uint24 fee, bool uniFirst, uint256 minProfit) =
-            abi.decode(data, (address, uint24, bool, uint256));
-        uint256 before = IERC20(asset).balanceOf(address(this)) - amount;
-        uint256 got = _swap(asset, mid, amount, fee, uniFirst);
-        _swap(mid, asset, got, fee, !uniFirst);
-        uint256 debt = amount + premium;
-        // Si no alcanza, se revierte TODO
-        require(IERC20(asset).balanceOf(address(this)) >= before + debt + minProfit, "sin ganancia");
-        IERC20(asset).approve(POOL, debt);
-        return true;
-    }
-
-    function _swap(address a, address b, uint256 amt, uint24 fee, bool uni)
-        private returns (uint256) {
-        if (uni) {
-            IERC20(a).approve(UNI, amt);
-            return IUni(UNI).exactInputSingle(IUni.Params(a, b, fee, address(this), amt, 0, 0));
-        }
-        IERC20(a).approve(QUICK, amt);
-        address[] memory path = new address[](2);
-        path[0] = a; path[1] = b;
-        return IQuick(QUICK).swapExactTokensForTokens(amt, 0, path, address(this), block.timestamp)[1];
-    }
-}
-</script>
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+:root{--bg:#080d16;--panel:#101a29;--line:#263b53;--txt:#eaf2fc;--muted:#8da0b6;--cyan:#4ce5f4;--green:#35d6a0;--red:#ff6a87;--gold:#e9c77b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173650,#080d16 55%);color:var(--txt);font:13px Inter,system-ui,Arial}.app{max-width:1500px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}.brand{display:flex;gap:12px;align-items:center}.logo{width:43px;height:43px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:22px;font-weight:900;box-shadow:0 0 22px #4ce5f433}h1{font-size:17px;letter-spacing:1.5px;margin:0}.muted{color:var(--muted)}.tiny{font-size:10px}.btn,select,input{background:#0a1421;color:var(--txt);border:1px solid #2c435d;border-radius:8px;padding:9px 11px}.btn{cursor:pointer;font-weight:700}.btn:hover,.btn.active{border-color:var(--cyan);color:var(--cyan)}.btn.primary{background:linear-gradient(110deg,#087f98,#4ce5f4);color:#041018;border:0}.pill{padding:6px 10px;border:1px solid var(--line);border-radius:25px;background:#0b1522;color:var(--muted);font-size:10px}.pill b{color:var(--green)}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.status{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:12px}.panel{background:linear-gradient(145deg,#111d2dee,#0b1421ee);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}.panel h2{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:#c9d9eb;margin:0 0 11px}.mainhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.symbol{font-size:19px;font-weight:800}.price{font-size:22px;color:var(--green);font-weight:800}.toolbar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.toolbar .btn{padding:6px 10px;font-size:11px}#chart{height:390px;width:100%}.layout aside{display:grid;gap:12px;align-content:start}.searchrow{display:flex;gap:6px}.searchrow input{flex:1;min-width:0}.results{max-height:330px;overflow:auto;margin-top:8px}.result{padding:9px;border-bottom:1px solid #203148;cursor:pointer}.result:hover{background:#15263b}.result b{display:block}.result small{color:var(--muted)}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #203047;font-size:10px;white-space:nowrap}th{color:var(--muted);text-transform:uppercase}.tablewrap{overflow:auto}.agents{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.agent{border:1px solid #263b53;background:#0b1522;border-radius:8px;padding:8px}.agent b{display:block;font-size:9px}.agent span{font-size:9px;color:var(--muted)}.note{margin-top:12px;padding:10px;border:1px solid #63502a;background:#211b10;color:#ddc990;border-radius:9px;font-size:10px}.hidden{display:none}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}@media(max-width:560px){.app{padding:9px}#chart{height:300px}.agents{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><div class="app">
+<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="muted tiny">V6.3 · SINGLE-FILE MARKET TERMINAL</div></div></div><div class="row"><button class="btn" id="walletBtn">Conectar MetaMask</button><span class="pill">EJECUCIÓN <b>BLOQUEADA · SOLO DATOS</b></span></div></header>
+<div class="status"><span class="pill">APP <b id="appState">LISTA</b></span><span class="pill">WALLET <b id="walletState">No conectada</b></span><span class="pill">RED <b id="walletNetwork">—</b></span><span class="pill">DATOS <b id="dataState">Esperando búsqueda</b></span></div>
+<div class="layout"><main class="panel">
+<div class="mainhead"><div><div class="muted tiny" id="pairMeta">Elegí un par de mercado</div><div class="symbol" id="pairTitle">OPULENCE MARKET</div><div class="price" id="pairPrice">—</div></div><div class="row"><select id="network"><option value="polygon">Polygon</option><option value="ethereum">Ethereum</option><option value="bsc">BNB Chain</option><option value="arbitrum">Arbitrum</option><option value="base">Base</option><option value="optimism">Optimism</option></select><select id="chartSource"><option value="dex">DEX</option><option value="binance">Binance Spot</option></select></div></div>
+<div class="toolbar"><div class="row" id="tfs"><button class="btn active" data-tf="1m">1m</button><button class="btn" data-tf="5m">5m</button><button class="btn" data-tf="15m">15m</button><button class="btn" data-tf="1h">1H</button><button class="btn" data-tf="4h">4H</button><button class="btn" data-tf="12h">12H</button><button class="btn" data-tf="1d">1D</button></div><button class="btn" id="reloadChart">Actualizar gráfico</button></div>
+<div id="chart"></div><div class="row muted tiny" style="margin-top:7px"><span id="vol">Volumen: —</span><span id="liq">Liquidez: —</span><span id="chartInfo">Seleccioná un mercado</span></div>
+<section style="margin-top:18px"><h2>Comparación de pools del token seleccionado</h2><div class="tablewrap"><table><thead><tr><th>DEX</th><th>Par</th><th>Precio USD</th><th>Liquidez</th><th>Vol 24h</th><th>Variación 24h</th><th>Abrir</th></tr></thead><tbody id="poolRows"><tr><td colspan="7" class="muted">Buscá un token y elegí un mercado.</td></tr></tbody></table></div></section>
+</main><aside>
+<section class="panel"><h2>Buscador de tokens y mercados</h2><div class="searchrow"><input id="query" placeholder="Nombre, ticker o dirección de contrato"><button class="btn primary" id="searchBtn">Buscar</button></div><div class="row" style="margin-top:8px"><button class="btn" id="trendingBtn">Tendencias de la red</button><span class="muted tiny">Búsqueda en índices públicos</span></div><div class="results" id="results"><div class="result muted">Ingresá un token para buscar pares.</div></div></section>
+<section class="panel"><h2>Binance Spot · datos públicos</h2><div class="row"><select id="binanceSymbol"><option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>POLUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option></select><button class="btn" id="binanceBtn">Cargar gráfico</button></div><div class="muted tiny" id="binanceInfo" style="margin-top:8px">No se envían órdenes a Binance.</div></section>
+<section class="panel"><h2>Agentes de análisis</h2><div class="agents"><div class="agent"><b>DISCOVERY</b><span>Indexación</span></div><div class="agent"><b>DEX SCANNER</b><span>Comparación</span></div><div class="agent"><b>LIQUIDITY</b><span>Filtros</span></div><div class="agent"><b>ROUTE AI</b><span>Rutas</span></div><div class="agent"><b>PROFIT</b><span>Estimación</span></div><div class="agent"><b>GAS</b><span>Pendiente</span></div><div class="agent"><b>AAVE</b><span>Integración futura</span></div><div class="agent"><b>BINANCE</b><span>Datos públicos</span></div><div class="agent"><b>RISK</b><span>Bloqueo activo</span></div><div class="agent"><b>EXECUTION</b><span>Deshabilitada</span></div></div></section>
+</aside></div>
+<div class="note"><b>V6.3 SIMPLE:</b> un solo HTML para publicar en GitHub Pages. Consume APIs públicas desde el navegador. Los datos dependen de la disponibilidad y límites de los proveedores. No ejecuta swaps, órdenes ni flash loans. Las diferencias de precio no son beneficio garantizado. Para automatización 24/7 y ejecución real hará falta un backend seguro y contratos auditados.</div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
-const WPOL="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
-const rpc=new ethers.JsonRpcProvider("https://polygon-bor-rpc.publicnode.com");
-const quoter=new ethers.Contract("0x61fFE014bA17989E743c5F6cB21bF9697530B21e",["function quoteExactInputSingle((address,address,uint256,uint24,uint160)) returns (uint256,uint160,uint32,uint256)"],rpc);
-const sushi=new ethers.Contract("0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",["function getAmountsOut(uint256,address[]) view returns (uint256[])"],rpc);
-const pool=new ethers.Contract("0x794a61358D6845594F94dc1DB02A252b5b4814aD",["function FLASHLOAN_PREMIUM_TOTAL() view returns (uint128)"],rpc);
-const ABI=["function start(address,address,uint256,uint24,bool,uint256)"];
-let signer,plan,running=false,auto=false,fails=0,sent=0,hist=[];
-try{hist=JSON.parse(localStorage.getItem("hist"))||[]}catch(e){}
-function record(v){
-  if(v!==undefined){hist.push(v);hist=hist.slice(-2000);try{localStorage.setItem("hist",JSON.stringify(hist))}catch(e){}}
-  if(hist.length)$("log").textContent=`Registro: ${hist.length} vueltas, ${hist.filter(x=>x>0).length} en verde, mejor resultado neto ${Math.max(...hist).toFixed(2)} USDC`;
-}
-function stop(){running=false;$("run").textContent="Iniciar agentes"}
-try{$("ctr").value=localStorage.getItem("ctr")||""}catch(e){}
-
-const TOKENS={"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619":"WETH","0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270":"WPOL","0x1BFD67037B42Cf73acF2047067bd4F2C47D9BfD6":"WBTC","0x53E0bca35eC356BD5ddDFebbD1Fc0fD03FaBad39":"LINK","0xD6DF932A45C0f255f85145f286eA0b292B21C90B":"AAVE"};
-const say=(i,t,c="")=>{const li=$("a"+i);li.className=c;li.querySelector("span").textContent=t};
-const uni=async(a,b,x,f)=>(await quoter.quoteExactInputSingle.staticCall([a,b,x,f,0]))[0];
-const sus=async(a,b,x)=>(await sushi.getAmountsOut(x,[a,b]))[1];
-const usd=v=>Number(ethers.formatUnits(v,6)).toFixed(2);
-
-async function cycle(){
-  plan=null;$("go").disabled=true;
-  [2,3,4].forEach(i=>say(i,"Esperando"));
-  const USDC=$("base").value,max=ethers.parseUnits($("amt").value,6),min=ethers.parseUnits($("min").value,6);
-  const sel=$("tok").value,list=sel=="all"?Object.keys(TOKENS):[sel];
-  const res=[];
-  for(const mid of list){
-    say(0,"Buscando en "+TOKENS[mid]+"…");
-    const tries=[];
-    for(const amt of [max/10n,max/3n,max]) for(const f of [100,500,3000]){
-      tries.push((async()=>({mid,amt,f,uniFirst:true,out:await sus(mid,USDC,await uni(USDC,mid,amt,f))}))());
-      tries.push((async()=>({mid,amt,f,uniFirst:false,out:await uni(mid,USDC,await sus(USDC,mid,amt),f)}))());
-    }
-    (await Promise.allSettled(tries)).forEach(r=>r.status=="fulfilled"&&res.push(r.value));
-  }
-  if(!res.length)throw Error("No se pudo cotizar. Probá de nuevo.");
-  // Resultado antes del gas: lo recibido menos préstamo y comisión
-  const prem=await pool.FLASHLOAN_PREMIUM_TOTAL();
-  const gain=r=>r.out-r.amt-r.amt*prem/10000n;
-  res.sort((a,b)=>gain(b)>gain(a)?1:-1);
-  const name=r=>`${TOKENS[r.mid]}, ${usd(r.amt)}, ${r.uniFirst?"Uniswap → QuickSwap":"QuickSwap → Uniswap"}`;
-  $("top").innerHTML="<p><b>Mejores rutas (antes del gas)</b></p>"+res.slice(0,5).map(r=>`<p>${name(r)}: <b>${usd(gain(r))}</b></p>`).join("");
-  const best=res[0],{mid,amt}=best;
-  say(0,res.length+" rutas revisadas. Mejor: "+name(best),"ok");
-
-  const fee=amt*(await pool.FLASHLOAN_PREMIUM_TOTAL())/10000n;
-  const args=[USDC,mid,amt,best.f,best.uniFirst,min];
-  const ctr=$("ctr").value.trim();
-  const c=signer&&ethers.isAddress(ctr)?new ethers.Contract(ctr,ABI,signer):null;
-  let units=700000n;
-  if(c){try{units=await c.start.estimateGas(...args)}catch(e){}}
-  const gas=units*(await rpc.getFeeData()).gasPrice;
-  const gasUsd=await uni(WPOL,USDC,gas,500);
-  const net=best.out-amt-fee-gasUsd;
-  $("net").textContent=usd(net)+" USDC";record(Number(usd(net)));
-  $("net").style.color=net>0n?"var(--ok)":"var(--no)";
-  say(1,`Comisión préstamo ${usd(fee)}, gas aprox. ${usd(gasUsd)}`,"ok");
-
-  if(net<min){say(2,"Descartado: no llega a tu mínimo","no");return}
-  say(2,"Supera tu mínimo","ok");
-  if(!c){say(3,"Conectá la billetera y cargá el contrato","no");return}
-  // El contrato exige mínimo + gas; si el precio se mueve, revierte
-  args[5]=min+gasUsd;
-  try{await c.start.staticCall(...args)}catch(e){say(3,"Falló: "+(e.reason||e.shortMessage),"no");return}
-  say(3,"La transacción funciona ahora","ok");
-  plan={c,args,t:Date.now()};
-  say(4,"Listo: tocá Ejecutar","ok");$("go").disabled=false;
-  navigator.vibrate?.(200);
-  if(auto&&running)await execute();
-}
-
-async function loop(){
-  while(running){
-    try{await cycle()}catch(e){say(0,e.shortMessage||e.message,"no")}
-    await new Promise(r=>setTimeout(r,2000));
-  }
-}
-$("run").onclick=()=>{running=!running;$("run").textContent=running?"Detener agentes":"Iniciar agentes";if(running)loop()};
-$("ctr").onchange=()=>{try{localStorage.setItem("ctr",$("ctr").value.trim())}catch(e){}};
-$("wal").onclick=async()=>{
-  auto=false;$("auto").textContent="Activar firma automática";
-  if(!window.ethereum){$("wal").textContent="Abrí esta página dentro de MetaMask";return}
-  try{
-    const p=new ethers.BrowserProvider(window.ethereum);
-    await p.send("eth_requestAccounts",[]);
-    await p.send("wallet_switchEthereumChain",[{chainId:"0x89"}]);
-    signer=await new ethers.BrowserProvider(window.ethereum).getSigner();
-    $("wal").textContent="Conectada "+signer.address.slice(0,8)+"…";$("dep").disabled=false;
-  }catch(e){$("wal").textContent="No se conectó. Agregá Polygon y reintentá"}
-};
-async function execute(){
-  if(!plan||Date.now()-plan.t>15000)return say(4,"Cotización vencida, esperá la próxima","no");
-  const {c,args}=plan;plan=null;$("go").disabled=true;
-  let tx;
-  try{
-    say(4,auto?"Firmando…":"Confirmá en tu billetera…");
-    await c.start.staticCall(...args);
-    const opt=auto?{gasPrice:(await rpc.getFeeData()).gasPrice*12n/10n}:{};
-    tx=await c.start(...args,opt);sent++;say(4,"Enviada "+tx.hash.slice(0,12)+"…");
-    await tx.wait();fails=0;say(4,"Arbitraje completado","ok");
-  }catch(e){
-    say(4,"No se ejecutó: "+(e.reason||e.shortMessage||e.message),"no");
-    if(tx)fails++;
-  }
-  // Frenos: 3 fallos seguidos o 10 envíos
-  if(auto&&(fails>=3||sent>=10)){stop();say(4,"Frenado por seguridad. Revisá tu saldo y tus operaciones","no")}
-}
-$("go").onclick=()=>{stop();execute()};
-$("auto").onclick=async()=>{
-  try{
-    const w=new ethers.Wallet($("key").value.trim(),rpc);
-    $("key").value="";
-    if(await rpc.getBalance(w.address)>ethers.parseEther("20"))throw Error("Esa cuenta tiene más de 20 POL. Usá una cuenta nueva");
-    signer=w;auto=true;fails=sent=0;
-    $("auto").textContent="Automático: "+w.address.slice(0,8)+"…";
-    $("dep").disabled=false;
-    const ctr=$("ctr").value.trim();
-    let mine=false;
-    try{mine=(await new ethers.Contract(ctr,["function owner() view returns (address)"],rpc).owner())==w.address}catch(e){}
-    if(!mine){$("ctr").value="";$("dep").textContent="Crear mi contrato"}
-    navigator.wakeLock?.request("screen").catch(()=>{});
-  }catch(e){$("key").value="";$("auto").textContent=e.message.includes("POL")?e.message:"Clave no válida o sin conexión. Reintentá"}
-};
-record();
-const worker=`importScripts("https://cdn.jsdelivr.net/npm/solc@0.8.24/soljson.js");
-onmessage=e=>postMessage(Module.cwrap("solidity_compile","string",["string","number","number"])(e.data,0,0))`;
-const compile=()=>new Promise((ok,no)=>{
-  const w=new Worker(URL.createObjectURL(new Blob([worker],{type:"text/javascript"})));
-  w.onerror=()=>no(Error("No se pudo cargar el compilador"));
-  w.onmessage=e=>{w.terminate();const o=JSON.parse(e.data),c=o.contracts?.["F.sol"]?.FlashArb;
-    c?ok(c):no(Error(o.errors?.[0]?.message||"Error al compilar"))};
-  w.postMessage(JSON.stringify({language:"Solidity",sources:{"F.sol":{content:$("sol").textContent}},
-    settings:{viaIR:true,evmVersion:"paris",optimizer:{enabled:true,runs:200},outputSelection:{"*":{"*":["abi","evm.bytecode.object"]}}}}));
-});
-$("dep").onclick=async()=>{
-  if($("ctr").value&&!$("dep").dataset.again){$("dep").dataset.again=1;$("dep").textContent="Ya hay uno. Tocá de nuevo para crear otro";return}
-  $("dep").disabled=true;
-  try{
-    $("dep").textContent="Preparando (puede tardar un minuto)…";
-    const c=await compile();
-    $("dep").textContent="Confirmá en tu billetera…";
-    const d=await new ethers.ContractFactory(c.abi,c.evm.bytecode.object,signer).deploy();
-    $("dep").textContent="Publicando en Polygon…";
-    await d.waitForDeployment();
-    $("ctr").value=await d.getAddress();$("ctr").onchange();
-    $("dep").textContent="Contrato creado";
-  }catch(e){$("dep").textContent="Falló: "+(e.shortMessage||e.message);$("dep").disabled=false}
-};
-</script>
-</body>
-</html>
+let chart,candles,volumes,selected=null,tf="1m",networkMap={polygon:"polygon_pos",ethereum:"eth",bsc:"bsc",arbitrum:"arbitrum",base:"base",optimism:"optimism"};
+const tfMap={"1m":["minute","1"],"5m":["minute","5"],"15m":["minute","15"],"1h":["hour","1"],"4h":["hour","4"],"12h":["hour","12"],"1d":["day","1"]};
+const fmt=(n,d=6)=>n==null?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
+const usd=n=>n==null?"—":"$"+fmt(n,2);
+async function get(url){const r=await fetch(url);if(!r.ok)throw Error("API "+r.status);return r.json();}
+function init(){const el=$("chart");chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:"#0b1420"},textColor:"#9aadc2"},grid:{vertLines:{color:"#192a3d"},horzLines:{color:"#192a3d"}},timeScale:{timeVisible:true,borderColor:"#2a3d53"},rightPriceScale:{borderColor:"#2a3d53"}});candles=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:"#35d6a0",downColor:"#ff6687",borderVisible:false,wickUpColor:"#35d6a0",wickDownColor:"#ff6687"});volumes=chart.addSeries(LightweightCharts.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:""});volumes.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);}
+function renderResults(pairs){$("results").innerHTML=pairs.slice(0,80).map((p,i)=>`<div class="result" data-i="${i}"><b>${p.baseToken?.symbol||"?"}/${p.quoteToken?.symbol||"?"} · ${p.chainId} · ${p.dexId}</b><small>Precio ${usd(p.priceUsd)} · Liquidez ${usd(p.liquidity?.usd)} · Vol 24h ${usd(p.volume?.h24)}</small></div>`).join("")||'<div class="result muted">No se encontraron pares.</div>';[...$("results").querySelectorAll("[data-i]")].forEach(el=>el.onclick=()=>choose(pairs[+el.dataset.i]));}
+async function search(){const q=$("query").value.trim();if(q.length<2)return; $("results").innerHTML='<div class="result">Buscando mercados…</div>';try{const d=await get("https://api.dexscreener.com/latest/dex/search?q="+encodeURIComponent(q));const pairs=(d.pairs||[]).filter(p=>p.priceUsd);renderResults(pairs);$("dataState").textContent="DEX Screener OK";}catch(e){$("results").textContent="No se pudo consultar la API. Probá nuevamente.";}}
+async function choose(p){if(!p.pairAddress)return;selected=p;$("chartSource").value="dex";$("pairTitle").textContent=(p.baseToken?.symbol||"?")+"/"+(p.quoteToken?.symbol||"?");$("pairMeta").textContent=p.chainId+" · "+p.dexId+" · "+p.pairAddress.slice(0,9)+"…";$("pairPrice").textContent=usd(p.priceUsd);$("vol").textContent="Volumen 24h: "+usd(p.volume?.h24);$("liq").textContent="Liquidez: "+usd(p.liquidity?.usd);await loadCandles();await pools(p);}
+async function loadCandles(){if(!selected)return;const [period,agg]=tfMap[tf],net=networkMap[selected.chainId]||selected.chainId;try{$("chartInfo").textContent="Cargando velas…";const u=`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${selected.pairAddress}/ohlcv/${period}?aggregate=${agg}&limit=500&currency=usd&token=base`;const d=await get(u);const arr=(d.data?.attributes?.ohlcv_list||[]).slice().reverse().map(k=>({time:+k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));candles.setData(arr);volumes.setData(arr.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?"#35d6a055":"#ff668755"})));chart.timeScale().fitContent();$("chartInfo").textContent="GeckoTerminal · "+(arr.length?"velas cargadas":"sin datos OHLCV");if(arr.length)$("pairPrice").textContent=usd(arr.at(-1).close);}catch(e){$("chartInfo").textContent="Velas no disponibles para este pool/temporalidad.";}}
+async function pools(p){try{const d=await get(`https://api.dexscreener.com/token-pairs/v1/${p.chainId}/${p.baseToken.address}`);const rows=(Array.isArray(d)?d:[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0)).slice(0,35);$("poolRows").innerHTML=rows.map((x,i)=>`<tr><td>${x.dexId}</td><td>${x.baseToken.symbol}/${x.quoteToken.symbol}</td><td>${usd(x.priceUsd)}</td><td>${usd(x.liquidity?.usd)}</td><td>${usd(x.volume?.h24)}</td><td>${x.priceChange?.h24==null?"—":fmt(x.priceChange.h24,2)+"%"}</td><td><button class="btn" data-p="${i}">Ver</button></td></tr>`).join("")||'<tr><td colspan="7">Sin pools.</td></tr>';[...$("poolRows").querySelectorAll("[data-p]")].forEach(b=>b.onclick=()=>choose(rows[+b.dataset.p]));}catch(e){$("poolRows").innerHTML='<tr><td colspan="7">No se pudo cargar la comparación.</td></tr>';}}
+async function trending(){const n=networkMap[$("network").value];try{const d=await get(`https://api.geckoterminal.com/api/v2/networks/${n}/trending_pools`);const rows=d.data||[];$("results").innerHTML=rows.slice(0,35).map(x=>`<div class="result"><b>${x.attributes?.name||"Pool"}</b><small>Liquidez ${usd(x.attributes?.reserve_in_usd)} · ${x.id}</small></div>`).join("")||"Sin tendencias disponibles.";}catch(e){$("results").textContent="No se pudo cargar tendencias en este momento.";}}
+async function binance(){const sym=$("binanceSymbol").value,interval=tf;try{const d=await get(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=500`);const arr=d.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));candles.setData(arr);volumes.setData(arr.map(c=>({time:c.time,value:c.volume,color:c.close>=c.open?"#35d6a055":"#ff668755"})));chart.timeScale().fitContent();selected=null;$("pairTitle").textContent=sym;$("pairMeta").textContent="Binance Spot · datos públicos";$("pairPrice").textContent=usd(arr.at(-1)?.close);$("binanceInfo").textContent="Velas públicas cargadas. Sin ejecución de órdenes.";}catch(e){$("binanceInfo").textContent="Binance no respondió; intentá otra vez.";}}
+$("searchBtn").onclick=search;$("query").addEventListener("keydown",e=>{if(e.key==="Enter")search();});$("trendingBtn").onclick=trending;$("reloadChart").onclick=()=>selected?loadCandles():binance();$("binanceBtn").onclick=binance;$("chartSource").onchange=()=>{if($("chartSource").value==="binance")binance();};
+$("tfs").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("tfs").querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");tf=b.dataset.tf;if(selected)loadCandles();else if($("chartSource").value==="binance")binance();});
+$("walletBtn").onclick=async()=>{if(!window.ethereum){$("walletState").textContent="MetaMask no disponible en este navegador";return;}try{const a=await ethereum.request({method:"eth_requestAccounts"}),c=await ethereum.request({method:"eth_chainId"});$("walletState").textContent=a[0].slice(0,6)+"…"+a[0].slice(-4);$("walletNetwork").textContent=Number.parseInt(c,16);}catch(e){$("walletState").textContent="Conexión cancelada";}};
+init();
+</script></body></html>
