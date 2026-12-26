@@ -18,8 +18,10 @@ async function getPrice(chain,sellToken,buyToken,sellAmount){
  const params=new URLSearchParams({chainId:String(chain.id),sellToken,buyToken,sellAmount:String(sellAmount)});
  const r=await fetch('https://api.0x.org/swap/allowance-holder/price?'+params,{headers:{'0x-api-key':API_KEY,'0x-version':'v2','accept':'application/json'},signal:AbortSignal.timeout(15000)});
  const body=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(body.reason||body.message||body.validationErrors?.[0]?.reason||`0x API respondió HTTP ${r.status}`);
- if(!body.buyAmount)throw new Error('0x no devolvió buyAmount');
+if (!r.ok) {
+  console.error("ERROR 0X:", r.status, JSON.stringify(body));
+  throw new Error(JSON.stringify(body));
+} if(!body.buyAmount)throw new Error('0x no devolvió buyAmount');
  return body;
 }
 async function handle(req,res){
