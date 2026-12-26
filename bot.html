@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot simulado</title>
+<style>
+:root{color-scheme:light dark;--bg:#f1f4f7;--card:#fff;--fg:#14202e;--line:#c6d0dc;--acc:#0c7c9c}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1119;--card:#131f2c;--fg:#e4eef7;--line:#2a3d52;--acc:#4fd3f0}}
+body{box-sizing:border-box;margin:0 auto;max-width:480px;padding:14px;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+label{display:block;margin-top:8px;font-size:.9rem}
+input,select,button{box-sizing:border-box;width:100%;padding:11px;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+button{margin-top:10px;border-color:var(--acc);font-weight:700}
+#saldo{font-size:2rem;font-weight:700}
+canvas{width:100%;background:var(--card);border-radius:8px}
+#log{white-space:pre-wrap;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>Bot simulado</h1>
+<p>Dinero ficticio, precios reales de Uniswap en Polygon.</p>
+<div id="saldo"></div>
+<div id="stat">Detenido</div>
+<canvas id="cv" width="440" height="110"></canvas>
+<label>Token<select id="tok"><option value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619">WETH</option><option value="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270">WPOL</option></select></label>
+<label>Tomar ganancia (%)<input id="tp" type="number" inputmode="decimal" value="1"></label>
+<label>Cortar pérdida (%)<input id="sl" type="number" inputmode="decimal" value="0.7"></label>
+<button id="run">Iniciar</button>
+<button id="reset">Reiniciar simulación</button>
+<div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const rpc=new ethers.JsonRpcProvider("https://polygon-bor-rpc.publicnode.com");
+const q=new ethers.Contract("0x61fFE014bA17989E743c5F6cB21bF9697530B21e",["function quoteExactInputSingle((address,address,uint256,uint24,uint160)) returns (uint256,uint160,uint32,uint256)"],rpc);
+const USDC="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",WPOL="0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270";
+const quote=async(a,b,x)=>(await q.quoteExactInputSingle.staticCall([a,b,x,500,0]))[0];
+const nuevo=()=>({cash:5,pos:null,wins:0,losses:0,log:[]});
+let s=nuevo(),on=false,busy=false,prices=[];
+try{s=JSON.parse(localStorage.getItem("sim"))||s}catch(e){}
+const save=()=>{try{localStorage.setItem("sim",JSON.stringify(s))}catch(e){}};
+function show(){
+  $("saldo").textContent=(s.pos?s.pos.value:s.cash).toFixed(4)+" USDC";
+  $("log").textContent=`Ganadas ${s.wins} · Perdidas ${s.losses}\n`+s.log.join("\n");
+}
+function note(t){s.log=[new Date().toLocaleTimeString("es-AR")+" "+t,...s.log].slice(0,30)}
+function draw(){
+  const c=$("cv").getContext("2d"),lo=Math.min(...prices),r=Math.max(...prices)-lo||1;
+  c.clearRect(0,0,440,110);c.strokeStyle="#19a7c9";c.lineWidth=2;c.beginPath();
+  prices.forEach((p,i)=>c[i?"lineTo":"moveTo"](i*440/59,100-(p-lo)/r*90));c.stroke();
+}
+async function step(){
+  const tok=s.pos?s.pos.tok:$("tok").value;
+  const probe=ethers.parseUnits((s.pos?s.pos.value:s.cash).toFixed(6),6);
+  const got=await quote(USDC,tok,probe);
+  const price=Number(ethers.formatUnits(probe,6))/Number(ethers.formatUnits(got,18));
+  const [fee,pol]=await Promise.all([rpc.getFeeData(),quote(WPOL,USDC,10n**18n)]);
+  const gas=Number(ethers.formatUnits(fee.gasPrice*180000n*pol/10n**18n,6));
+  prices=[...prices,price].slice(-60);draw();
+  if(s.pos){
+    const back=Number(ethers.formatUnits(await quote(tok,USDC,BigInt(s.pos.qty)),6))-gas;
+    s.pos.value=back;
+    const pct=(back/s.pos.cost-1)*100;
+    $("stat").textContent=`En posición: ${pct.toFixed(2)}%`;
+    const win=pct>=Number($("tp").value),lose=pct<=-Number($("sl").value);
+    if(win||lose){s.cash=back;s.pos=null;win?s.wins++:s.losses++;note(`${win?"Ganancia":"Corte"} ${pct.toFixed(2)}% → ${back.toFixed(4)}`);prices=[]}
+  }else{
+    if(prices.length<20){$("stat").textContent=`Juntando precios ${prices.length}/20`;return}
+    const media=prices.slice(-20).reduce((a,b)=>a+b)/20;
+    $("stat").textContent="Buscando entrada";
+    // Entra si el precio supera su media reciente
+    if(price>media*1.001&&s.cash>gas){
+      const cost=s.cash,buy=await quote(USDC,tok,ethers.parseUnits((cost-gas).toFixed(6),6));
+      s.pos={tok,qty:String(buy),cost,value:cost-2*gas};note("Compra simulada");
+    }
+  }
+}
+async function loop(){
+  if(busy)return;busy=true;
+  while(on){
+    try{await step();save();show()}catch(e){$("stat").textContent="Error de red, reintento"}
+    // Freno: con 10% de pérdida se detiene
+    if((s.pos?s.pos.value:s.cash)<4.5){on=false;$("run").textContent="Iniciar";$("stat").textContent="Frenado: perdió 10%"}
+    await new Promise(r=>setTimeout(r,5000));
+  }
+  busy=false;
+}
+$("run").onclick=()=>{on=!on;$("run").textContent=on?"Detener":"Iniciar";if(on)loop()};
+$("reset").onclick=()=>{if(busy)return $("stat").textContent="Detené el bot y esperá unos segundos";s=nuevo();prices=[];save();show()};
+$("tok").onchange=()=>{prices=[]};
+show();
+</script>
+</body>
+</html>
