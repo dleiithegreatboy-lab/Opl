@@ -33,8 +33,13 @@ async function handle(req,res){
  const ip=req.socket.remoteAddress||'unknown',now=Date.now(),recent=(hits.get(ip)||[]).filter(t=>now-t<60000);if(recent.length>=12){send(res,429,{error:'Límite de 12 cotizaciones por minuto alcanzado'},origin||ALLOWED_ORIGIN);return;}recent.push(now);hits.set(ip,recent);
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>10000){send(res,413,{error:'Solicitud demasiado grande'},origin||ALLOWED_ORIGIN);return;}}
  try{
-  const input=JSON.parse(raw||'{}'),chain=CHAINS[input.chain];if(!chain)throw new Error('Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.');
-  const amount=Number(input.amountUsdc);if(!Number.isFinite(amount)||amount<10||amount>100000)throw new Error('El capital de prueba debe estar entre 10 y 100000 USDC.');
+  const entrada = JSON.parse(raw || '{}');
+
+const nombreCadena = entrada.cadena ?? entrada.chain;
+const cadena = CADENAS[nombreCadena];;if(!chain)throw new Error('Red no soportada. Elegí Polygon, Base, Arbitrum u Optimism.');
+  const cantidad = Number(
+  entrada.cantidadUsdc ?? entrada.amountUsdc
+);;if(!Number.isFinite(amount)||amount<10||amount>100000)throw new Error('El capital de prueba debe estar entre 10 y 100000 USDC.');
   const sellUsdc=parseUnits(amount.toFixed(6),6);
   const first=await getPrice(chain,chain.usdc,chain.weth,sellUsdc);
   const second=await getPrice(chain,chain.weth,chain.usdc,BigInt(first.buyAmount));
