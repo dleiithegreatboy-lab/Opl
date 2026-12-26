@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comparador USDT en pesos</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f5f9;--card:#fff;--fg:#132238;--line:#c8d3e0;--acc:#0b67c2;--ok:#127a48;--no:#b52f4a}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1420;--card:#142235;--fg:#e5eefa;--line:#2c4260;--acc:#6db4ff;--ok:#59e79b;--no:#ff7d95}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:14px;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif}
+h1{font-size:1.4rem;margin:0}
+label{display:block;margin-top:10px;font-size:.9rem}
+input,button{width:100%;padding:11px;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px}
+input[type=checkbox]{width:auto}
+button{margin-top:10px;border-color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.big{font-size:1.7rem;font-weight:700}
+</style>
+</head>
+<body>
+<h1>USDT en pesos</h1>
+<p>Solo observa. No mueve dinero.</p>
+<label>Cantidad de USDT<input id="qty" type="number" inputmode="decimal" value="100"></label>
+<label>Retiros y transferencias, en pesos (total estimado)<input id="cost" type="number" inputmode="decimal" value="2000"></label>
+<label><input id="p2p" type="checkbox"> Incluir P2P</label>
+<button id="run">Actualizar ahora</button>
+<p id="stat">Cargando…</p>
+<div id="best" class="card"></div>
+<div id="routes"></div>
+<p id="log"></p>
+<script>
+const $=id=>document.getElementById(id);
+let laps=0,wins=0;
+const ars=v=>"$"+v.toLocaleString("es-AR",{maximumFractionDigits:2});
+async function update(){
+  try{
+    const qty=Number($("qty").value),cost=Number($("cost").value);
+    const res=await fetch("https://criptoya.com/api/usdt/ars/"+qty);
+    if(!res.ok)throw Error();
+    const now=Date.now()/1000;
+    // Descarta precios viejos, vacíos y (si no se pide) P2P
+    const list=Object.entries(await res.json()).filter(([n,q])=>q.totalAsk>0&&q.totalBid>0&&now-q.time<600&&($("p2p").checked||!n.includes("p2p")));
+    const routes=[];
+    for(const [a,x] of list)for(const [b,y] of list)if(a!==b){
+      const net=(y.totalBid-x.totalAsk)*qty-cost;
+      routes.push({a,b,buy:x.totalAsk,sell:y.totalBid,net,pct:net/(x.totalAsk*qty)*100});
+    }
+    if(!routes.length)throw Error();
+    routes.sort((m,n)=>n.net-m.net);
+    const html=r=>`<b>Comprar en ${r.a}</b> a ${ars(r.buy)}<br><b>Vender en ${r.b}</b> a ${ars(r.sell)}<div class="big" style="color:var(--${r.net>0?"ok":"no"})">${ars(r.net)} (${r.pct.toFixed(2)}%)</div>`;
+    $("best").innerHTML=html(routes[0]);
+    $("routes").innerHTML=routes.slice(1,6).map(r=>`<div class="card">${html(r)}</div>`).join("");
+    laps++;if(routes[0].net>0)wins++;
+    $("stat").textContent=`${list.length} plataformas, ${new Date().toLocaleTimeString("es-AR")}`;
+    $("log").textContent=`${laps} consultas, ${wins} con resultado positivo`;
+  }catch(e){$("stat").textContent="No se pudieron obtener los precios. Reintento en 30 segundos; lo que ves puede estar viejo."}
+}
+$("run").onclick=update;
+update();setInterval(update,30000);
+</script>
+</body>
+</html>
