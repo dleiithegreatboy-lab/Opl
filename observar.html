@@ -55,7 +55,7 @@ const T={WETH:"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619",WPOL,WBTC:"0x1BFD6703
 let on=false,busy=false,filter="all",routes=[],hist=[],greens=0,laps=0;
 
 const quotes=async(a,b,x)=>(await Promise.all(Object.entries(V).map(async([n,q])=>{try{return{n,out:await q(a,b,x)}}catch(e){return null}}))).filter(Boolean);
-const top=l=>l.reduce((a,b)=>!a||b.out>a.out?b:a,null);
+const mayor=l=>l.reduce((a,b)=>!a||b.out>a.out?b:a,null);
 const usd=v=>Number(ethers.formatUnits(v,6)).toFixed(3);
 
 async function scan(){
@@ -71,14 +71,14 @@ async function scan(){
     $("stat").textContent="Escaneando "+s+"…";
     first[s]=await quotes(base,t,amt);
     for(const a of first[s]){
-      const b=top((await quotes(t,base,a.out)).filter(x=>x.n!=a.n));
+      const b=mayor((await quotes(t,base,a.out)).filter(x=>x.n!=a.n));
       if(b)add(s,b.out,`Comprar en ${a.n}, vender en ${b.n}`,2);
     }
   }
   for(const [x,y] of [["WETH","WPOL"],["WPOL","WETH"],["WETH","WBTC"],["WBTC","WETH"]]){
-    const a=top(first[x]);if(!a||!on)continue;
-    const b=top(await quotes(T[x],T[y],a.out));if(!b)continue;
-    const c=top(await quotes(T[y],base,b.out));
+    const a=mayor(first[x]);if(!a||!on)continue;
+    const b=mayor(await quotes(T[x],T[y],a.out));if(!b)continue;
+    const c=mayor(await quotes(T[y],base,b.out));
     if(c)add(x+" → "+y,c.out,`${a.n}, luego ${b.n}, luego ${c.n}`,3);
   }
   if(!found.length)throw Error("sin cotizaciones");
