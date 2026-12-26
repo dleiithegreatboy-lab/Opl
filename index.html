@@ -1,271 +1,43 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPULENCE MULTI-DEX V6.8</title>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OPULENCE V7 — Autonomous DEX Intelligence</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#07111d;--p:#101e2e;--line:#29445e;--txt:#edf5ff;--muted:#9db2c8;--cyan:#4ce5f4;--green:#39d6a0;--red:#ff718b;--gold:#e8c879}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173650,#07101b 60%);color:var(--txt);font:14px system-ui,Arial}.app{max-width:1400px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-size:23px;font-weight:900}h1{font-size:18px;letter-spacing:1.4px;margin:0}.muted,small{color:var(--muted)}.tiny{font-size:11px}.panel{background:#101d2cee;border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:13px}.panel h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:0 0 12px;color:#cfe0f2}.row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.field{display:grid;gap:5px;flex:1;min-width:145px}.field label{font-size:11px;color:var(--muted)}input,select,.btn{background:#091522;color:var(--txt);border:1px solid #36516c;border-radius:8px;padding:10px 12px;width:100%}.btn{cursor:pointer;font-weight:700;width:auto}.primary{background:linear-gradient(110deg,#087f98,#4ce5f4);color:#041018;border:0}.btn:disabled{opacity:.5}.pill{padding:7px 10px;border:1px solid var(--line);border-radius:20px;font-size:11px;color:var(--muted)}.pill b{color:var(--green)}.status{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.notice{line-height:1.5;background:#0b1725;border:1px solid #314b64;padding:11px;border-radius:9px;color:#b8cadd;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{background:#0b1725;border:1px solid #263b50;padding:11px;border-radius:9px}.metric strong{display:block;font-size:18px;margin-top:5px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #263b50;font-size:12px;white-space:nowrap}th{font-size:10px;color:var(--muted);letter-spacing:.7px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--gold)}.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.log{max-height:200px;overflow:auto;font:11px ui-monospace,monospace;color:#a9c0d5;line-height:1.6}.footer{font-size:11px;color:var(--muted);margin:15px 2px}@media(max-width:850px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
-</style>
-<style>
-.wallet-pill{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.profit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
-.profit-metric{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px}
-.profit-metric small{color:#9db2c8}.profit-metric strong{display:block;font-size:18px;margin-top:6px}
-.agent-grid{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:10px}
-.agent-card{background:linear-gradient(145deg,#102c37,#091522 72%);border:1px solid #245b5a;border-radius:13px;padding:10px;min-height:170px;position:relative;overflow:hidden;cursor:pointer;transition:.2s}
-.agent-card:hover,.agent-card.active{transform:translateY(-4px);border-color:#4ce5bc;box-shadow:0 0 20px #00e5a333}
-.bot-stage{height:86px;display:grid;place-items:center;perspective:500px}
-.bot3d{width:64px;height:64px;position:relative;transform-style:preserve-3d;animation:floatBot 2.1s ease-in-out infinite}
-.bot-core{position:absolute;inset:8px 5px 5px;border-radius:22px;background:linear-gradient(145deg,var(--c),#087c77 60%,#042c3c);border:1px solid #b0ffeb;box-shadow:inset -8px -8px 12px #001d2c99,inset 5px 5px 10px #fff7,0 0 22px color-mix(in srgb,var(--c) 60%,transparent);transform:rotateY(-20deg) rotateX(10deg)}
-.bot-eye{position:absolute;top:27px;width:7px;height:12px;border-radius:8px;background:#effffb;box-shadow:0 0 8px white}.bot-eye.l{left:21px}.bot-eye.r{right:20px}
-.bot-ant{position:absolute;top:0;left:30px;width:4px;height:13px;background:#9dffe9}.bot-ant:after{content:"";position:absolute;top:-5px;left:-3px;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
-.bot-shadow{position:absolute;bottom:-6px;left:7px;width:50px;height:10px;border-radius:50%;background:#00e6b544;filter:blur(5px)}
-@keyframes floatBot{0%,100%{transform:translateY(0) rotateY(-9deg)}50%{transform:translateY(-10px) rotateY(12deg)}}
-.agent-card:nth-child(2n) .bot3d{animation-delay:-.7s}.agent-card:nth-child(3n) .bot3d{animation-delay:-1.3s}
-.agent-card .nm{font-size:11px;font-weight:900;letter-spacing:.6px}.agent-card .desc{font-size:10px;color:#9db2c8;margin-top:3px}.agent-state{font-size:10px;color:#64e8bd;margin-top:8px}
-.agent-state i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#55e6b3;box-shadow:0 0 8px #55e6b3;margin-right:5px}
-.agent-detail{margin-top:10px;background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px;font-size:12px;color:#b9cad9;min-height:50px}
-.sim-status{font-size:12px;line-height:1.55;color:#b7cadd}
-@media(max-width:850px){.agent-grid{grid-template-columns:repeat(2,minmax(130px,1fr))}.profit-grid{grid-template-columns:repeat(2,1fr)}}
-</style>
-<style>
-.quote-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:9px}.quote-metric{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px}.quote-metric small{color:#9db2c8}.quote-metric strong{display:block;font-size:17px;margin-top:6px;overflow-wrap:anywhere}.quote-result{background:#081622;border:1px solid #29475d;border-radius:10px;padding:12px;margin-top:12px}.quote-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #20364b;font-size:12px}.quote-line:last-child{border:0}.quote-state{font-size:12px;line-height:1.55;color:#b7cadd;margin-top:10px}.quote-state.good{color:#55e6b3}.quote-state.bad{color:#ff8799}@media(max-width:850px){.quote-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}
-</style></head><body><main class="app">
-<header class="top"><div class="brand"><div class="logo">O</div><div><h1>OPULENCE MULTI-DEX</h1><div class="tiny muted">V6.9 · DEX QUOTE ENGINE · PAPER</div></div></div><div class="row" style="align-items:center"><button class="btn" id="connectMetaMask" type="button">Conectar MetaMask</button><button class="btn" id="connectPhantom" type="button">Conectar Phantom</button><span class="pill" id="walletState">WALLET: desconectada</span><span class="pill">EJECUCIÓN <b>BLOQUEADA · PAPER</b></span></div></header><div class="notice" style="margin-top:10px">Selector de wallet EVM: elegí explícitamente MetaMask o Phantom. OPULENCE solo solicita conexión y lectura de cuenta/red; esta versión no solicita firmas ni envía transacciones.</div>
-<div class="status"><span class="pill">Prioridad: <b>Polygon</b></span><span class="pill">Alternativas: <b>Base · Arbitrum · Optimism · BNB</b></span><span class="pill" id="api">DATOS: esperando</span></div>
-<section class="panel"><h2>Scanner por contrato</h2><div class="row">
-<div class="field"><label>Activo base</label><select id="asset"><option value="USDC">USDC</option><option value="WETH">WETH</option><option value="WMATIC">WMATIC / WPOL</option><option value="WBNB">WBNB</option></select></div>
-<div class="field"><label>Red</label><select id="chain"><option value="polygon">Polygon</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="optimism">Optimism</option><option value="bsc">BNB Smart Chain</option><option value="all">Todas las redes económicas</option></select></div>
-<div class="field"><label>Liquidez mínima por pool</label><select id="liq"><option value="5000">$5.000</option><option value="10000">$10.000</option><option value="25000" selected>$25.000</option><option value="50000">$50.000</option></select></div>
-<button class="btn primary" id="scan">Buscar pools comparables</button></div>
-<p class="notice">V6.5 consulta pools directamente por dirección de contrato del activo en cada red, en vez de depender de una búsqueda genérica por símbolo. Solo compara pools de la misma red y del mismo par exacto de contratos. Si una dirección o API no está disponible, lo informa.</p></section>
-<section class="panel"><h2>Resumen</h2><div class="cards"><div class="metric"><small>Pools válidos</small><strong id="poolCount">—</strong></div><div class="metric"><small>Grupos comparables</small><strong id="groupCount">—</strong></div><div class="metric"><small>Mejor diferencia bruta</small><strong id="spread">—</strong></div><div class="metric"><small>Red analizada</small><strong id="network">—</strong></div></div></section>
-<section class="panel"><h2>Comparación de pools · mismo contrato y misma red</h2><div class="tablewrap"><table><thead><tr><th>Par / Red</th><th>DEX de compra</th><th>Precio compra</th><th>DEX de venta</th><th>Precio venta</th><th>Diferencia bruta</th><th>Liquidez menor</th><th>Evaluación</th></tr></thead><tbody id="rows"><tr><td colspan="8" class="muted">Elegí activo y red para comenzar.</td></tr></tbody></table></div></section>
-<div class="grid"><section class="panel"><h2>Gas · lectura RPC</h2><div class="tablewrap"><table><thead><tr><th>Red</th><th>Gas (Gwei)</th><th>Token</th><th>Estado</th></tr></thead><tbody id="gas"><tr><td colspan="4">Se consulta al iniciar.</td></tr></tbody></table></div><p class="tiny muted">Gwei no equivale al costo total de una transacción. Falta estimar gas por ruta y precio USD del token de gas.</p></section><section class="panel"><h2>Registro</h2><div class="log" id="log">[OPULENCE] V6.5 listo. Sin firma ni ejecución.</div></section></div>
-<section class="panel"><h2>Agentes</h2><div class="cards"><div class="metric">DISCOVERY<strong class="good">Por contrato</strong></div><div class="metric">DEX SCANNER<strong class="good">Pools</strong></div><div class="metric">LIQUIDITY<strong class="good">Filtro activo</strong></div><div class="metric">RISK<strong class="warn">Validación pendiente</strong></div></div></section>
-
-<section class="panel" id="dexQuoteEngine">
- <h2>DEX QUOTE ENGINE · ROUTER INDICATIVO · PAPER</h2>
- <div class="notice">Consulta dos cotizaciones consecutivas del agregador 0x: USDC → WETH y luego WETH → USDC, usando el importe de salida real de la primera cotización. Es una simulación de ida y vuelta; no envía ni firma transacciones. Los precios indicativos pueden cambiar antes de una ejecución.</div>
- <div class="row" style="margin-top:12px">
-  <div class="field" style="min-width:260px"><label>URL del backend seguro (Render/Railway)</label><input id="quoteBackend" type="url" placeholder="https://tu-backend.onrender.com"></div>
-  <div class="field"><label>Red para cotizar</label><select id="quoteChain"><option value="polygon">Polygon</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="optimism">Optimism</option></select></div>
-  <div class="field"><label>Capital de entrada (USDC)</label><select id="quoteAmount"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select></div>
-  <div class="field"><label>Precio del gas token (USD)</label><input id="nativeUsd" type="number" min="0" step="0.0001" placeholder="Ingresar precio actual"></div>
- </div>
- <div class="row" style="margin-top:9px">
-  <div class="field"><label>Buffer de slippage (bps)</label><input id="quoteSlippage" type="number" min="0" max="500" value="20"></div>
-  <div class="field"><label>Premium flash loan (bps)</label><input id="quotePremium" type="number" min="0" max="300" value="5"></div>
-  <button class="btn primary" id="getCycleQuote" type="button">Cotizar ciclo real (solo lectura)</button>
- </div>
- <div class="quote-grid" style="margin-top:12px">
-  <div class="quote-metric"><small>USDC inicial</small><strong id="qInput">—</strong></div>
-  <div class="quote-metric"><small>WETH recibido</small><strong id="qWeth">—</strong></div>
-  <div class="quote-metric"><small>USDC final</small><strong id="qOutput">—</strong></div>
-  <div class="quote-metric"><small>Resultado neto estimado</small><strong id="qNet">—</strong></div>
- </div>
- <div class="quote-result">
-  <div class="quote-line"><span>Gas estimado del ciclo</span><b id="qGas">—</b></div>
-  <div class="quote-line"><span>Reserva por slippage</span><b id="qSlip">—</b></div>
-  <div class="quote-line"><span>Premium flash loan estimado</span><b id="qPremiumCost">—</b></div>
-  <div class="quote-line"><span>Proveedor / bloque de cotización</span><b id="qSource">—</b></div>
- </div>
- <div class="quote-state" id="quoteStatus">Para comenzar, desplegá el backend y pegá su URL. La clave 0x se guarda únicamente como variable de entorno en el servidor.</div>
-</section>
-<section class="panel">
- <h2>SPREAD SIMULATOR · REFERENCIA PRELIMINAR</h2>
- <div class="notice">Referencia matemática del spread del scanner. Para estimación basada en cotizaciones del agregador, utilizá DEX QUOTE ENGINE. No se firma ni se envía ninguna transacción.</div>
- <div class="row" style="margin-top:12px">
-  <div class="field"><label>Capital simulado (USD)</label><select id="simAmount"><option>100</option><option selected>500</option><option>1000</option><option>5000</option></select></div>
-  <div class="field"><label>Coste DEX estimado por lado (%)</label><input id="dexFee" type="number" min="0" max="2" step="0.01" value="0.30"></div>
-  <div class="field"><label>Slippage estimado total (%)</label><input id="slippage" type="number" min="0" max="5" step="0.01" value="0.20"></div>
-  <div class="field"><label>Premium flash loan estimado (%)</label><input id="premium" type="number" min="0" max="2" step="0.01" value="0.05"></div>
-  <button class="btn primary" id="simulateBtn" type="button">Simular mejor oportunidad</button>
- </div>
- <div class="profit-grid" style="margin-top:12px">
-  <div class="profit-metric"><small>Spread bruto</small><strong id="sGross">—</strong></div>
-  <div class="profit-metric"><small>Costos estimados</small><strong id="sCosts">—</strong></div>
-  <div class="profit-metric"><small>Resultado neto estimado</small><strong id="sNet">—</strong></div>
-  <div class="profit-metric"><small>Veredicto</small><strong id="sVerdict">Pendiente</strong></div>
- </div>
- <div class="sim-status" id="simExplain" style="margin-top:10px">Primero ejecutá una búsqueda de pools comparables. Después podrás simular la mejor diferencia encontrada.</div>
-</section>
-<section class="panel">
- <div class="agent-head" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2>OPULENCE 3D AGENT COMMAND</h2><span class="pill">AGENTES VISUALES · PAPER</span></div>
- <div class="notice" style="margin-bottom:12px">Los bots animados muestran roles y estados de demostración. No son procesos autónomos ni representan análisis on-chain completado. Las conexiones reales de datos se incorporarán por etapas.</div>
- <h2>DEV TEAM</h2><div class="agent-grid" id="devAgents"></div>
- <h2 style="margin-top:18px">TRADE TEAM</h2><div class="agent-grid" id="tradeAgents"></div>
- <div class="agent-detail" id="agentDetail">Seleccioná un robot para ver su función y los datos que necesita.</div>
-</section>
-<div class="footer">OPULENCE V6.9 · Cotizaciones indicativas 0x vía backend. Sin firma ni ejecución de swaps o flash loans.</div></main>
+:root{--bg:#050914;--panel:#0b1526;--line:#1a3550;--cyan:#33e6f2;--blue:#4c8dff;--mint:#4df2b0;--gold:#e9c779;--red:#ff647c;--muted:#8298b5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#18385b 0,#091426 42%,#050914 78%);color:#eaf5ff;font:14px Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(#3bd9f422 1px,transparent 1px),linear-gradient(90deg,#3bd9f422 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 22px;background:#07101eea;border-bottom:1px solid #23415d;backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border:1px solid var(--cyan);border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-weight:900;font-size:22px;box-shadow:0 0 25px #23cfe633,inset 0 0 18px #23cfe622}.brand h1{font-size:17px;letter-spacing:2px;margin:0}.brand small{color:var(--muted);letter-spacing:1px}.status{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.pill{border:1px solid var(--line);border-radius:30px;padding:8px 12px;background:#0c1a2b;color:#a8c0da;font-size:11px}.green{color:var(--mint)}.yellow{color:var(--gold)}.red{color:var(--red)}
+main{max-width:1500px;margin:auto;padding:20px}.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-bottom:16px}.panel{background:linear-gradient(145deg,#101f34eF,#091425f2);border:1px solid #1b3b57;border-radius:17px;padding:17px;box-shadow:0 16px 55px #0005,inset 0 1px #ffffff08;position:relative;overflow:hidden}.panel h2{font-size:12px;letter-spacing:1.5px;color:#a9c4df;margin:0 0 14px}.intro h2{font-size:12px;color:var(--cyan)}.intro h3{font-size:clamp(24px,3vw,39px);line-height:1.1;margin:12px 0}.intro p{color:#9eb3cc;max-width:650px;line-height:1.6}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}button,select,input{font:inherit}button{border:1px solid #277c98;background:linear-gradient(110deg,#087d9b,#21d5df);color:#00121b;font-weight:800;border-radius:10px;padding:11px 15px;cursor:pointer;box-shadow:0 5px 22px #15d2e522}button.secondary{background:#10243a;color:#c6e8ff;border-color:#294c6b;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}
+.scene{min-height:260px;display:grid;place-items:center;perspective:900px}.orb{width:190px;height:190px;position:relative;transform-style:preserve-3d;animation:float 5s ease-in-out infinite}.core{position:absolute;inset:35px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#aaffff,#28a9dc 20%,#123f7b 54%,#071325 72%);box-shadow:0 0 30px #25d8ff,0 0 90px #1676dc66,inset -15px -18px 35px #020815}.ring{position:absolute;inset:4px;border:1px solid #3ae8ff99;border-radius:50%;transform:rotateX(68deg) rotateY(20deg);box-shadow:0 0 18px #1ddcff66}.ring.r2{transform:rotateX(72deg) rotateY(115deg);inset:-10px;border-color:#d8b96e99}.ring.r3{transform:rotateY(72deg) rotateX(15deg);inset:17px;border-style:dashed}@keyframes float{50%{transform:translateY(-10px) rotateY(20deg) rotateX(8deg)}}.orbit-dot{position:absolute;width:9px;height:9px;background:var(--mint);border-radius:50%;box-shadow:0 0 15px var(--mint);top:15px;left:85px;animation:orbit 4s linear infinite;transform-origin:10px 80px}@keyframes orbit{to{transform:rotate(360deg)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{padding:14px;border-radius:13px;background:#071323;border:1px solid #1a3550}.metric label{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}.metric strong{font-size:22px}.metric small{display:block;color:#718ba7;margin-top:5px}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-bottom:16px}.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.agent{padding:12px;border:1px solid #1b3d59;background:#09182a;border-radius:12px}.agent .face{width:35px;height:35px;border-radius:10px;display:grid;place-items:center;background:#0c3650;color:var(--cyan);font-size:18px;margin-bottom:10px;box-shadow:0 0 18px #27d7ff22}.agent b{display:block;font-size:12px}.agent small{color:var(--muted);font-size:10px}.pulse{height:4px;border-radius:4px;background:#102b42;margin-top:12px;overflow:hidden}.pulse i{display:block;height:100%;width:60%;background:linear-gradient(90deg,var(--blue),var(--cyan));animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{width:94%}}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.field label{display:block;font-size:10px;color:#8da8c3;margin:0 0 6px}.field input,.field select{width:100%;background:#06111f;color:#e7f5ff;border:1px solid #244561;border-radius:9px;padding:10px;outline:none}.field input:focus,.field select:focus{border-color:var(--cyan)}.wide{grid-column:span 2}.hint{font-size:10px;color:#8199b2;line-height:1.5;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;color:#7e9ab6;font-size:10px;letter-spacing:.6px;padding:10px 8px;border-bottom:1px solid #24415c}td{padding:12px 8px;border-bottom:1px solid #183047;color:#d6e9fb}tr:last-child td{border:0}.profit{color:var(--mint)}.loss{color:var(--red)}.tag{font-size:10px;border:1px solid #31516b;border-radius:20px;padding:4px 7px;color:#a8c2dc}.empty{color:#7992ad;text-align:center;padding:24px}.log{font:11px ui-monospace,Consolas,monospace;color:#9db9d3;max-height:170px;overflow:auto;line-height:1.8}.log div{border-bottom:1px solid #14283d;padding:4px}.chart{height:260px}.foot{color:#6f87a1;font-size:10px;text-align:center;padding:22px}
+@media(max-width:950px){.hero,.two{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.agents{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr 1fr}}@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.status{justify-content:flex-start}.grid{grid-template-columns:1fr 1fr}.agents{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}main{padding:12px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">O</div><div><h1>OPULENCE <span style="color:var(--cyan)">V7</span></h1><small>AUTONOMOUS DEX INTELLIGENCE · PAPER</small></div></div><div class="status"><span class="pill" id="backendState">BACKEND · comprobando</span><span class="pill green">WALLET · NO REQUERIDA</span><span class="pill yellow">LIVE · BLOQUEADO</span></div></header>
+<main>
+<section class="hero"><div class="panel intro"><h2>INTELLIGENCE CORE / MULTI-DEX</h2><h3>Detectá ineficiencias.<br><span style="color:var(--cyan)">Validá antes de operar.</span></h3><p>Centro de control para cotizaciones multi-red, análisis de rutas y agentes de vigilancia. El motor consulta precios indicativos y registra resultados sin firmar ni enviar transacciones.</p><div class="actions"><button id="scanBtn">▶ Iniciar scanner</button><button class="secondary" id="onceBtn">Escanear ahora</button><button class="secondary" id="stopBtn" disabled>Detener</button></div><p class="hint">Modo seguro PAPER / READ_ONLY. Las rutas de dos tramos son cotizaciones consecutivas, no arbitraje atómico garantizado.</p></div><div class="panel scene"><div class="orb"><div class="core"></div><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="orbit-dot"></div></div></div></section>
+<section class="grid"><div class="metric"><label>CICLOS ANALIZADOS</label><strong id="cycles">0</strong><small>Sesión actual</small></div><div class="metric"><label>MEJOR RESULTADO NETO*</label><strong id="best">—</strong><small>*Antes de gas real si falta estimación</small></div><div class="metric"><label>OPORTUNIDADES POSITIVAS</label><strong id="positive">0</strong><small>Según cotización indicativa</small></div><div class="metric"><label>RED ACTIVA</label><strong id="activeChain">Polygon</strong><small id="scanStatus">Scanner detenido</small></div></section>
+<section class="two"><div class="panel"><h2>AGENTES AUTÓNOMOS / ESTADO</h2><div class="agents"><div class="agent"><div class="face">⌕</div><b>OPPORTUNITY SCOUT</b><small id="a1">En espera de scanner</small><div class="pulse"><i></i></div></div><div class="agent"><div class="face">◇</div><b>ROUTE ANALYST</b><small id="a2">Validación de cotizaciones</small><div class="pulse"><i></i></div></div><div class="agent"><div class="face">⬡</div><b>RISK SENTINEL</b><small id="a3">LIVE bloqueado · PAPER</small><div class="pulse"><i></i></div></div></div><div class="hint">Los agentes representan módulos de análisis del software; no son sistemas independientes ni ejecutan operaciones.</div></div>
+<div class="panel"><h2>CONFIGURACIÓN DEL MOTOR</h2><div class="formgrid"><div class="field wide"><label>URL BACKEND RENDER</label><input id="backend" value="https://opulence-quote-engine.onrender.com"></div><div class="field"><label>RED</label><select id="chain"><option value="polygon">Polygon</option><option value="base">Base</option><option value="arbitrum">Arbitrum</option><option value="optimism">Optimism</option><option value="ethereum">Ethereum</option><option value="bnb">BNB Chain</option></select></div><div class="field"><label>CAPITAL SIMULADO (USDC)</label><select id="amount"><option>100</option><option>250</option><option selected>500</option><option>1000</option><option>5000</option></select></div><div class="field"><label>INTERVALO (SEGUNDOS)</label><select id="interval"><option>15</option><option selected>30</option><option>60</option><option>120</option></select></div><div class="field"><label>USDC / TOKEN BASE</label><input id="sellToken" value="0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"></div><div class="field"><label>WETH / TOKEN PUENTE</label><input id="bridgeToken" value="0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619"></div><div class="field"><label>DECIMALES TOKEN BASE</label><input id="sellDecimals" type="number" value="6"></div><div class="field"><label>DECIMALES TOKEN PUENTE</label><input id="bridgeDecimals" type="number" value="18"></div></div><div class="actions"><button class="secondary" id="healthBtn">Comprobar backend</button></div><div class="hint">Polygon viene preconfigurada. Para otras redes ingresá direcciones de contratos verificadas de USDC y WETH equivalentes; no reutilices direcciones entre redes.</div></div></section>
+<section class="two"><div class="panel"><h2>MARKET MONITOR / ÚLTIMO CICLO</h2><div class="grid" style="grid-template-columns:repeat(2,1fr);margin:0"><div class="metric"><label>USDC INICIAL</label><strong id="initial">—</strong></div><div class="metric"><label>TOKEN PUENTE</label><strong id="bridgeOut">—</strong></div><div class="metric"><label>USDC FINAL</label><strong id="final">—</strong></div><div class="metric"><label>DIFERENCIA BRUTA</label><strong id="gross">—</strong></div></div><div class="hint" id="quoteNote">Esperando la primera cotización.</div></div><div class="panel"><h2>PERFORMANCE / HISTORIAL DE RESULTADOS</h2><div id="chart" class="chart"></div></div></section>
+<section class="panel" style="margin-bottom:16px"><h2>OPPORTUNITY FEED / REGISTRO DE ESCANEOS</h2><div style="overflow:auto"><table><thead><tr><th>HORA</th><th>RED</th><th>CAPITAL</th><th>USDC FINAL</th><th>DIFERENCIA</th><th>ESTADO</th></tr></thead><tbody id="feed"><tr><td colspan="6" class="empty">Todavía no hay ciclos. Iniciá el scanner.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>FLASH LOAN LAB / PREPARACIÓN</h2><div class="grid" style="grid-template-columns:repeat(3,1fr);margin:0"><div class="metric"><label>ESTADO DEL MÓDULO</label><strong class="yellow">DISEÑO</strong><small>Sin contrato desplegado</small></div><div class="metric"><label>PROVEEDOR</label><strong>Por red</strong><small>Aave / otros sujetos a disponibilidad</small></div><div class="metric"><label>VALIDACIÓN</label><strong class="red">NO HABILITADA</strong><small>Sin transacciones ni préstamos</small></div></div><p class="hint">Un flash loan requiere una única transacción atómica que obtenga el préstamo, ejecute las dos patas, pague principal y premium y revierta si no se cumplen las condiciones. Este dashboard no implementa esa transacción.</p></section>
+<div class="foot">OPULENCE V7 · PAPER / READ_ONLY · No constituye garantía de rentabilidad. No introduzcas claves privadas en esta página.</div>
+</main>
 <script>
-const $=id=>document.getElementById(id);
-const networks={
- polygon:{name:'Polygon',rpc:['https://polygon-bor-rpc.publicnode.com','https://polygon-rpc.com','https://polygon.drpc.org'],gas:'POL'},
- base:{name:'Base',rpc:['https://mainnet.base.org','https://base-rpc.publicnode.com'],gas:'ETH'},
- arbitrum:{name:'Arbitrum',rpc:['https://arb1.arbitrum.io/rpc','https://arbitrum-one-rpc.publicnode.com'],gas:'ETH'},
- optimism:{name:'Optimism',rpc:['https://mainnet.optimism.io','https://optimism-rpc.publicnode.com'],gas:'ETH'},
- bsc:{name:'BNB Chain',rpc:['https://bsc-dataseed.binance.org','https://bsc-rpc.publicnode.com'],gas:'BNB'}
-};
-const addresses={
- USDC:{polygon:['0x3c499c542cef5e3811e1192ce70d8cc03d5c3359','0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174'],base:['0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'],arbitrum:['0xaf88d065e77c8cC2239327C5EDb3A432268e5831','0xFF970A61A04b1cA14834A43f5dE4533eBDDB5CC8'],optimism:['0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85'],bsc:['0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d']},
- WETH:{polygon:['0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619'],base:['0x4200000000000000000000000000000000000006'],arbitrum:['0x82aF49447D8a07e3bd95BD0d56f35241523fBab1'],optimism:['0x4200000000000000000000000000000000000006'],bsc:['0x2170Ed0880ac9A755fd29B2688956BD959F933F8']},
- WMATIC:{polygon:['0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270']},
- WBNB:{bsc:['0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c']}
-};
-const log=m=>{$('log').innerHTML+=`<br>[${new Date().toLocaleTimeString()}] ${m}`;$('log').scrollTop=$('log').scrollHeight};
-const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:8});
-async function getGas(id){let last='';for(const rpc of networks[id].rpc){try{const r=await fetch(rpc,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_gasPrice',params:[]})});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.result)throw Error('sin resultado');return{id,gwei:parseInt(j.result,16)/1e9,ok:true}}catch(e){last=e.message}}return{id,gwei:null,ok:false,error:last}}
-async function fetchTokenPools(chain,address){const url=`https://api.dexscreener.com/token-pairs/v1/${chain}/${address}`;const r=await fetch(url);if(!r.ok)throw Error(chain+' HTTP '+r.status);const d=await r.json();return Array.isArray(d)?d:[]}
-async function scan(){
- const asset=$('asset').value,choice=$('chain').value,chains=choice==='all'?['polygon','base','arbitrum','optimism','bsc']:[choice],min=Number($('liq').value);
- $('scan').disabled=true;$('scan').textContent='Consultando…';$('api').textContent='DATOS: consultando';$('rows').innerHTML='<tr><td colspan="8">Consultando pools por contrato…</td></tr>';log('Escaneo '+asset+' en '+chains.join(', '));
- try{
-  let all=[],errors=[];
-  for(const ch of chains){const addrs=addresses[asset][ch]||[];if(!addrs.length){errors.push(ch+': no hay contrato configurado para '+asset);continue}
-   for(const addr of addrs){try{const ps=await fetchTokenPools(ch,addr);for(const p of ps){const liq=Number(p.liquidity?.usd||0),price=Number(p.priceUsd||0);if(liq>=min&&price>0&&p.baseToken?.address&&p.quoteToken?.address&&p.pairAddress)all.push(p)}log(ch+': '+addr.slice(0,8)+'… '+all.length+' pools válidos acumulados')}catch(e){errors.push(ch+': '+e.message)}}
-  }
-  const unique=new Map();for(const p of all)unique.set((p.chainId+':'+p.pairAddress).toLowerCase(),p);all=[...unique.values()];
-  const groups={};for(const p of all){const a=p.baseToken.address.toLowerCase(),b=p.quoteToken.address.toLowerCase(),pair=[a,b].sort().join(':');const k=p.chainId+':'+pair;(groups[k]??=[]).push(p)}
-  const comps=[];for(const arr of Object.values(groups)){if(arr.length<2)continue;arr.sort((x,y)=>Number(x.priceUsd)-Number(y.priceUsd));const buy=arr[0],sell=arr[arr.length-1],spread=(Number(sell.priceUsd)/Number(buy.priceUsd)-1)*100;if(spread>0)comps.push({buy,sell,spread,liq:Math.min(...arr.map(x=>Number(x.liquidity.usd)))})}
-  comps.sort((a,b)=>b.spread-a.spread);
-  $('poolCount').textContent=all.length;$('groupCount').textContent=comps.length;$('spread').textContent=comps.length?comps[0].spread.toFixed(3)+'%':'—';$('network').textContent=choice==='all'?'Redes económicas':networks[choice].name;
-  $('rows').innerHTML=comps.length?comps.slice(0,40).map(o=>`<tr><td>${o.buy.baseToken.symbol}/${o.buy.quoteToken.symbol} · ${networks[o.buy.chainId]?.name||o.buy.chainId}</td><td>${o.buy.dexId}</td><td>$${fmt(o.buy.priceUsd)}</td><td>${o.sell.dexId}</td><td>$${fmt(o.sell.priceUsd)}</td><td class="good">${o.spread.toFixed(3)}%</td><td>$${fmt(o.liq)}</td><td class="warn">Señal preliminar</td></tr>`).join(''):'<tr><td colspan="8" class="muted">No hay dos pools del mismo par exacto con la liquidez elegida. Probá bajar el filtro o cambiar de activo.</td></tr>';
-  const gs=await Promise.all(chains.map(getGas));$('gas').innerHTML=gs.map(g=>`<tr><td>${networks[g.id].name}</td><td>${g.ok?g.gwei.toFixed(5):'No disponible'}</td><td>${networks[g.id].gas}</td><td class="${g.ok?'good':'bad'}">${g.ok?'RPC OK':'RPC sin respuesta'}</td></tr>`).join('');
-  $('api').innerHTML='DATOS: <b>'+(errors.length?'parcial':'DEX Screener OK')+'</b>';log(`Finalizado: ${all.length} pools, ${comps.length} comparaciones.`);errors.forEach(e=>log('Aviso: '+e));
- }catch(e){$('api').textContent='DATOS: error';$('rows').innerHTML=`<tr><td colspan="8" class="bad">${e.message}</td></tr>`;log('Error: '+e.message)}
- finally{$('scan').disabled=false;$('scan').textContent='Buscar pools comparables'}
-}
-$('scan').addEventListener('click',scan);
-</script>
-<script>
-(()=>{
- const $=id=>document.getElementById(id);
-
- // Wallet selector: EIP-6963 provider discovery, with explicit provider selection.
- const walletState=$('walletState'), mmBtn=$('connectMetaMask'), phBtn=$('connectPhantom');
- const discovered=new Map(); let activeProvider=null, activeWallet=''; let discoveryDone=false;
- function announce(event){
-   const info=event.detail?.info, provider=event.detail?.provider;
-   if(info?.uuid && provider) discovered.set(info.uuid,{info,provider});
- }
- window.addEventListener('eip6963:announceProvider',announce);
- try{window.dispatchEvent(new Event('eip6963:requestProvider'));}catch(e){}
- function candidates(){
-   const list=[...discovered.values()];
-   const add=(info,provider)=>{if(provider && !list.some(x=>x.provider===provider))list.push({info,provider})};
-   const eth=window.ethereum;
-   if(eth?.providers?.length) eth.providers.forEach((p,i)=>add({name:p.isMetaMask?'MetaMask':p.isPhantom?'Phantom EVM':'Proveedor EVM '+(i+1),rdns:p.isMetaMask?'io.metamask':p.isPhantom?'app.phantom': 'unknown'},p));
-   if(window.phantom?.ethereum) add({name:'Phantom',rdns:'app.phantom'},window.phantom.ethereum);
-   if(eth && !eth.providers?.length) add({name:eth.isMetaMask?'MetaMask':eth.isPhantom?'Phantom EVM':'Proveedor EVM',rdns:eth.isMetaMask?'io.metamask':eth.isPhantom?'app.phantom':'unknown'},eth);
-   return list;
- }
- function choose(kind){
-   const list=candidates();
-   if(kind==='metamask'){
-     return list.find(x=>x.info.rdns==='io.metamask') ||
-       list.find(x=>x.provider.isMetaMask && !x.provider.isPhantom);
-   }
-   return list.find(x=>x.info.rdns==='app.phantom') ||
-     list.find(x=>x.provider.isPhantom);
- }
- const chainNames={'0x1':'Ethereum Mainnet','0x89':'Polygon','0x2105':'Base','0xa4b1':'Arbitrum One','0xa':'Optimism','0x38':'BNB Smart Chain'};
- async function connect(kind){
-   const btn=kind==='metamask'?mmBtn:phBtn, label=kind==='metamask'?'MetaMask':'Phantom';
-   btn.disabled=true;btn.textContent='Buscando '+label+'…';
-   try{
-     // Allow EIP-6963 announcements to arrive before selecting a provider.
-     await new Promise(r=>setTimeout(r,350));
-     const match=choose(kind);
-     if(!match){
-       walletState.textContent=label+': no detectada. Revisá la extensión.';
-       btn.textContent='Conectar '+label; return;
-     }
-     const provider=match.provider;
-     const accounts=await provider.request({method:'eth_requestAccounts'});
-     const chain=await provider.request({method:'eth_chainId'});
-     if(!accounts?.length){walletState.textContent=label+': sin cuenta autorizada';return}
-     activeProvider=provider;activeWallet=label;
-     const addr=accounts[0], network=chainNames[chain]||('Chain '+chain);
-     walletState.textContent=label+' · '+addr.slice(0,6)+'…'+addr.slice(-4)+' · '+network;
-     mmBtn.textContent=label==='MetaMask'?'MetaMask conectada':'Conectar MetaMask';
-     phBtn.textContent=label==='Phantom'?'Phantom conectada':'Conectar Phantom';
-     provider.on?.('accountsChanged',a=>{
-       walletState.textContent=a?.[0]?label+' · '+a[0].slice(0,6)+'…'+a[0].slice(-4):'WALLET: desconectada';
-     });
-     provider.on?.('chainChanged',c=>{walletState.textContent=label+' · '+(chainNames[c]||c)+' · reconectar si hace falta'});
-   }catch(e){
-     walletState.textContent=label+': conexión cancelada o rechazada';
-   }finally{
-     btn.disabled=false;
-     if(btn.textContent.startsWith('Buscando'))btn.textContent='Conectar '+label;
-   }
- }
- mmBtn?.addEventListener('click',()=>connect('metamask'));
- phBtn?.addEventListener('click',()=>connect('phantom'));
- // Agent teams
- const dev=[
- ['SCOUT','Descubre tokens y mercados','#ff9a42','Busca pares, actividad inicial y candidatos.'],
- ['RISK · DEV','Valida reglas y salvaguardas','#f2c94c','Comprueba controles del contrato y requisitos de aprobación.'],
- ['CREATOR','Prepara ficha y plan','#b58aff','Organiza metadata, ticker y checklist; no despliega contratos.'],
- ['TREASURER','Controla presupuesto PAPER','#ff9a42','Registra fees, reservas y P&L simulado; no mueve fondos.'],
- ['TRADER · DEV','Monitorea lanzamientos','#f2c94c','Observa actividad y liquidez; solo genera simulaciones.']
- ];
- const trade=[
- ['ANALYST','Interpreta mercado','#299dff','Analiza tendencia, momentum, liquidez y rangos.'],
- ['RESEARCH','Investiga tokens','#b58aff','Reúne datos del proyecto, actividad y fuentes públicas.'],
- ['RISK BOT','Evalúa riesgo integral','#ff65b4','Revisa holders, liquidez, contrato y volatilidad; si faltan datos, se abstiene.'],
- ['TRADER','Gestiona operaciones PAPER','#d9a56c','Simula entradas, salidas, tamaño y slippage; no firma transacciones.'],
- ['POST-MORTEM','Audita resultados','#a9b7c6','Compara plan y simulación, fees y errores.']
- ];
- const detail={};
- function card(a,i,team){let id=team+i;detail[id]=a;return `<article class="agent-card" data-id="${id}" tabindex="0"><div class="bot-stage"><div class="bot3d" style="--c:${a[2]}"><i class="bot-ant"></i><i class="bot-core"></i><i class="bot-eye l"></i><i class="bot-eye r"></i><i class="bot-shadow"></i></div></div><div class="nm">${a[0]}</div><div class="desc">${a[1]}</div><div class="agent-state"><i></i><span>En espera · PAPER</span></div></article>`}
- $('devAgents').innerHTML=dev.map((a,i)=>card(a,i,'d')).join('');
- $('tradeAgents').innerHTML=trade.map((a,i)=>card(a,i,'t')).join('');
- document.querySelectorAll('.agent-card').forEach(el=>{const pick=()=>{document.querySelectorAll('.agent-card').forEach(c=>c.classList.remove('active'));el.classList.add('active');const a=detail[el.dataset.id];$('agentDetail').innerHTML='<b>'+a[0]+'</b> — '+a[3]};el.addEventListener('click',pick);el.addEventListener('keydown',e=>{if(e.key==='Enter')pick()})});
- const states=['Analizando datos disponibles','Esperando fuente externa','Validando información','En cola de simulación PAPER','Sin permiso de ejecución'];let k=0;
- setInterval(()=>{const cards=[...document.querySelectorAll('.agent-card')];if(!cards.length)return;const c=cards[k%cards.length];c.querySelector('.agent-state span').textContent=states[k%states.length];k++},2200);
-
- // DEX Quote Engine: backend proxy keeps the 0x API key off the public GitHub Pages client.
- const quoteBtn=$('getCycleQuote');
- const fmt=(v,d=6)=>Number(v).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:d});
- async function runCycleQuote(){
-   const base=$('quoteBackend').value.trim().replace(/\/$/,'');
-   const status=$('quoteStatus');
-   if(!base){status.className='quote-state bad';status.textContent='Falta la URL del backend. Primero desplegá la carpeta backend y configurá ZERO_EX_API_KEY en el servidor.';return}
-   const amount=Number($('quoteAmount').value),chain=$('quoteChain').value;
-   const slippageBps=Number($('quoteSlippage').value),premiumBps=Number($('quotePremium').value),nativeUsd=Number($('nativeUsd').value);
-   if(!(amount>0)||slippageBps<0||premiumBps<0){status.className='quote-state bad';status.textContent='Revisá capital, slippage y premium.';return}
-   quoteBtn.disabled=true;quoteBtn.textContent='Consultando dos rutas…';status.className='quote-state';status.textContent='Solicitando cotización USDC → WETH y WETH → USDC. No se está firmando nada.';
-   try{
-    const resp=await fetch(base+'/api/cycle-quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chain,amountUsdc:amount})});
-    const data=await resp.json();if(!resp.ok)throw new Error(data.error||('HTTP '+resp.status));
-    const first=Number(data.first.buyAmountFormatted),final=Number(data.second.buyAmountFormatted);
-    const gross=final-amount,slipReserve=final*slippageBps/10000,premium=amount*premiumBps/10000;
-    const gasNative=Number(data.gasCostNative||0),gasUsd=nativeUsd>0?gasNative*nativeUsd:null;
-    const net=gasUsd===null?null:gross-slipReserve-premium-gasUsd;
-    $('qInput').textContent=fmt(amount,2)+' USDC';$('qWeth').textContent=fmt(first,8)+' WETH';$('qOutput').textContent=fmt(final,4)+' USDC';
-    $('qNet').textContent=net===null?'Falta gas USD':(net>=0?'+':'')+'$'+fmt(net,4);$('qNet').style.color=net===null?'#e8c879':net>0?'#55e6b3':'#ff8799';
-    $('qGas').textContent=gasNative>0?fmt(gasNative,8)+' '+data.gasToken+(gasUsd!==null?' · $'+fmt(gasUsd,4):' · falta precio USD'): 'No informado por el proveedor';
-    $('qSlip').textContent='$'+fmt(slipReserve,4)+' ('+slippageBps+' bps)';$('qPremiumCost').textContent='$'+fmt(premium,4)+' ('+premiumBps+' bps)';
-    $('qSource').textContent='0x Swap API · '+data.network+' · '+(data.first.blockNumber||data.second.blockNumber||'bloque no informado');
-    if(data.liquidityAvailable===false)throw new Error('El proveedor indicó que no hay liquidez disponible para una de las dos cotizaciones.');
-    if(net===null){status.className='quote-state';status.textContent='Cotizaciones indicativas recibidas. El resultado neto queda INDETERMINADO hasta ingresar el precio USD actual de '+data.gasToken+'. Las comisiones DEX ya están reflejadas en los importes cotizados; no se descuentan dos veces.'}
-    else{status.className='quote-state '+(net>0?'good':'bad');status.textContent='Ciclo cotizado en modo solo lectura. Resultado después de reserva de slippage, premium supuesto y gas: '+(net>0?'positivo antes de otros riesgos y costes no incluidos.':'negativo: rechazar en PAPER.')+' No es garantía de ejecución ni incluye riesgo de cambio de precio, MEV o fallo.'}
-   }catch(e){status.className='quote-state bad';status.textContent='Error de cotización: '+e.message+'. Verificá backend, clave 0x, CORS y que la red esté soportada.'}
-   finally{quoteBtn.disabled=false;quoteBtn.textContent='Cotizar ciclo real (solo lectura)'}
- }
- quoteBtn?.addEventListener('click',runCycleQuote);
- // Read the last scanner results from the rendered opportunity table. Only use visible preliminary spread.
- function simulate(){
-  const rows=[...document.querySelectorAll('#rows tr')].filter(r=>r.cells.length>=8);
-  if(!rows.length){$('simExplain').textContent='No hay oportunidades visibles. Ejecutá primero una búsqueda de pools.';return}
-  const row=rows[0],txt=row.cells[5].textContent.replace('%','').replace(',','.');const spread=Number(txt);
-  if(!Number.isFinite(spread)){ $('simExplain').textContent='No se pudo leer la diferencia del scanner.';return}
-  const amount=Number($('simAmount').value),fee=Number($('dexFee').value)*2,slip=Number($('slippage').value),premium=Number($('premium').value);
-  const gross=amount*spread/100,costPct=fee+slip+premium,other=amount*costPct/100;
-  const net=gross-other;
-  $('sGross').textContent='$'+gross.toFixed(4);$('sCosts').textContent='$'+other.toFixed(4);$('sNet').textContent=(net>=0?'+$':'-$')+Math.abs(net).toFixed(4);
-  $('sNet').style.color=net>0?'#39d6a0':'#ff718b';$('sVerdict').textContent=net>0?'PAPER: revisar':'RECHAZAR';$('sVerdict').style.color=net>0?'#e8c879':'#ff718b';
-  $('simExplain').textContent='Oportunidad mostrada: '+row.cells[0].textContent+'. Spread leído: '+spread.toFixed(3)+'%. Cálculo ilustrativo con supuestos editables; no es quote de router. No incluye gas USD exacto, impacto real, MEV, fallo de transacción ni validación del premium real del proveedor. Resultado: '+(net>0?'positivo antes de costos omitidos':'negativo con los supuestos ingresados')+'.';
- }
- $('simulateBtn').addEventListener('click',simulate);
-})();
-</script>
-</body></html>
+const $=id=>document.getElementById(id);let timer=null,cycles=0,positive=0,results=[];let chart,series;
+function log(msg){const el=$("feed");const time=new Date().toLocaleTimeString();if(el.children.length===1&&el.children[0].querySelector(".empty"))el.innerHTML="";const row=document.createElement("tr");row.innerHTML=`<td>${time}</td><td>${$("chain").selectedOptions[0].text}</td><td>${$("amount").value} USDC</td><td>—</td><td>—</td><td><span class="tag">CONSULTANDO</span></td>`;el.prepend(row);return row}
+function initChart(){if(!window.LightweightCharts){$("chart").innerHTML="<div class='empty'>No se pudo cargar el gráfico externo.</div>";return}chart=LightweightCharts.createChart($("chart"),{layout:{background:{color:"#0a1627"},textColor:"#8ea9c4"},grid:{vertLines:{color:"#142b42"},horzLines:{color:"#142b42"}},timeScale:{timeVisible:true,secondsVisible:true},rightPriceScale:{borderColor:"#24415c"}});series=chart.addLineSeries({color:"#38dce8",lineWidth:2});}
+async function health(){try{const r=await fetch($("backend").value.replace(/\/$/,"")+"/health");const d=await r.json();$("backendState").textContent=d.ok?"BACKEND · ONLINE":"BACKEND · ERROR";$("backendState").className="pill "+(d.ok?"green":"red");return d}catch(e){$("backendState").textContent="BACKEND · SIN RESPUESTA";$("backendState").className="pill red";return null}}
+async function scan(){const row=log();$("scanStatus").textContent="Consultando 0x";$("a1").textContent="Buscando rutas…";$("a2").textContent="Cotizando ida y vuelta…";$("a3").textContent="Revisando integridad…";try{const payload={chain:$("chain").value,amountUsdc:Number($("amount").value),sellToken:$("sellToken").value.trim(),bridgeToken:$("bridgeToken").value.trim(),sellDecimals:Number($("sellDecimals").value),bridgeDecimals:Number($("bridgeDecimals").value)};const r=await fetch($("backend").value.replace(/\/$/,"")+"/api/cycle-quote",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Error de cotización");const out=Number(d.outputAmount),amount=Number(payload.amountUsdc),gross=out-amount;cycles++;if(gross>0)positive++;$("cycles").textContent=cycles;$("positive").textContent=positive;$("activeChain").textContent=d.chain;$("initial").textContent=amount.toFixed(2)+" USDC";$("bridgeOut").textContent=Number(d.firstLeg.buyAmount).toFixed(8);$("final").textContent=out.toFixed(6)+" USDC";$("gross").textContent=(gross>=0?"+":"")+gross.toFixed(6)+" USDC";$("gross").className=gross>=0?"profit":"loss";$("best").textContent=(gross>=0?"+":"")+gross.toFixed(4);$("best").className=gross>=0?"profit":"loss";$("quoteNote").textContent=d.note;row.children[3].textContent=out.toFixed(5);row.children[4].textContent=(gross>=0?"+":"")+gross.toFixed(5);row.children[4].className=gross>=0?"profit":"loss";row.children[5].innerHTML=gross>0?"<span class='tag profit'>BRUTO POSITIVO*</span>":"<span class='tag red'>NO RENTABLE</span>";$("a1").textContent="Ciclo consultado";$("a2").textContent="Cotización recibida";$("a3").textContent=gross>0?"Requiere costes completos":"Ciclo descartado";$("scanStatus").textContent="Último ciclo "+new Date().toLocaleTimeString();results.push({time:Math.floor(Date.now()/1000),value:gross});if(series)series.update({time:results[results.length-1].time,value:gross});}catch(e){row.children[5].innerHTML="<span class='tag red'>ERROR</span>";$("quoteNote").textContent=e.message;$("a1").textContent="Error de consulta";$("a2").textContent="Revisar respuesta backend";$("a3").textContent="LIVE permanece bloqueado";$("scanStatus").textContent="Error en ciclo";}}
+$("scanBtn").onclick=()=>{if(timer)return;scan();timer=setInterval(scan,Number($("interval").value)*1000);$("scanBtn").disabled=true;$("stopBtn").disabled=false;$("scanStatus").textContent="Scanner activo"};
+$("stopBtn").onclick=()=>{clearInterval(timer);timer=null;$("scanBtn").disabled=false;$("stopBtn").disabled=true;$("scanStatus").textContent="Scanner detenido"};
+$("onceBtn").onclick=scan;$("healthBtn").onclick=health;$("chain").onchange=()=>{$("activeChain").textContent=$("chain").selectedOptions[0].text;if($("chain").value!=="polygon")$("quoteNote").textContent="Ingresá contratos verificados para esta red antes de cotizar."};
+initChart();health();
+</script></body></html>
